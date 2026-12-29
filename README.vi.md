@@ -357,9 +357,14 @@ mức cao hơn:
 | Loại | Tên | Ý nghĩa |
 |---|---|---|
 | Rule | Persistence – khóa SSH authorized_keys bị thêm/sửa | `high`, MITRE T1098.004 |
+| Rule | Persistence – sửa file khởi động shell/cron/dịch vụ | `high`, MITRE T1546.004 / T1053.003 |
 
 Khi `~/.ssh/authorized_keys` thay đổi, sẽ sinh finding mức `high` (và được `soc-enricher` đẩy sang Jira) bên cạnh
-finding `low` "File created" chuẩn. Thêm rule cho các đường dẫn nhạy cảm khác vào cùng file này.
+finding `low` "File created" chuẩn. Rule thứ hai làm điều tương tự cho các chỗ cài cắm phổ biến: file khởi động shell
+(`~/.bashrc`, `~/.bash_profile`, `~/.profile`, `~/.zshrc`…), `/etc/profile*`, cron (`/etc/cron*`), `/etc/rc.local` và
+đường dẫn unit systemd. Nó vá lỗ hổng: trước đây sửa `~/.bashrc` chỉ sinh finding `medium` "File modified". FIM realtime
+trên `/home` và `/root` bắt ngay các sửa đổi shell-rc; các đường dẫn `/etc/*` được bắt ở lần quét FIM định kỳ (muốn bắt cả
+crontab người dùng thì thêm `/var/spool/cron` vào mục `syscheck`). Thêm rule cho đường dẫn nhạy cảm khác vào cùng file này.
 
 Thử một dòng log với rule bằng logtest:
 
