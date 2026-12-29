@@ -432,6 +432,10 @@ rule misses: a function name built with `chr()` concatenation, a variable functi
 name contains `Webshell`, so a match still raises the **critical** *YARA – webshell PHP trên web server* finding. (This closes
 a gap where an attacker who merely obfuscated the payload bypassed the content rule and only triggered a low FIM alert.)
 
+Both webshell rules anchor on `<?php` **or** `<?=` (the always-enabled short-echo tag), so `<?= system($_GET[0]) ?>` is
+caught like a classic `<?php` shell; a normal template such as `<?= $title ?>` does not match, because the exec pattern must
+also be present.
+
 ### 6.5 Fail2Ban and UFW
 
 - Jails: `sshd`, `apache-auth`, `apache-badbots`, `apache-noscript`; `maxretry=5`, `bantime=10m`, `polling` backend.
