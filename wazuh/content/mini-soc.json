@@ -325,6 +325,52 @@
           ]
         }
       }
+    },
+    {
+      "metadata": {
+        "title": "Fail2Ban - IP vượt ngưỡng ở chế độ quan sát (chưa chặn)",
+        "author": "mini-soc lab",
+        "description": "Fail2Ban ở chế độ observe: IP này đã đủ điều kiện bị chặn nhưng chưa bị chặn. Xem xét rồi chuyển sang --mode enforce.",
+        "references": [
+          "https://attack.mitre.org/techniques/T1110/"
+        ]
+      },
+      "sigma_id": "6f1d3a52-6a0c-4c1e-9d0e-1b2f3a4c5d04",
+      "enabled": true,
+      "status": "experimental",
+      "level": "medium",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "fail2ban",
+          "event.action": "would_ban"
+        }
+      },
+      "tags": [
+        "attack.credential-access",
+        "attack.t1110"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0006"
+          ],
+          "name": [
+            "Credential Access"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1110"
+          ],
+          "name": [
+            "Brute Force"
+          ]
+        }
+      }
     }
   ]
 }

@@ -13,6 +13,10 @@ One command to build it, one command to attack it and check that Wazuh detected 
 ./tests/run-e2e.sh                                   # simulated attacks + alert checks
 ```
 
+> **Monitoring real Ubuntu servers?** Use **production mode**: just the Wazuh core on a dedicated manager host,
+> with agent + Fail2Ban + YARA (+ auditd) on any number of servers (LAN or VPS), observing first and blocking later.
+> Step-by-step self-deployment guide: **[docs/production.md](docs/production.md)**.
+
 ---
 
 ## Table of contents
@@ -29,6 +33,7 @@ One command to build it, one command to attack it and check that Wazuh detected 
 10. [Day-to-day operations](#10-day-to-day-operations)
 11. [Troubleshooting](#11-troubleshooting)
 12. [References](#12-references)
+- [Production mode: monitoring real Ubuntu servers](docs/production.md) (separate guide)
 
 ---
 
@@ -110,7 +115,8 @@ by itself).
 ## 2. Purpose and limits
 
 A small Blue Team lab for **learning, writing and testing detection rules, trying the response flow
-(Shuffle → Jira), and demos**. Not meant to monitor real systems.
+(Shuffle → Jira), and demos**. The lab itself is not meant to monitor real systems; for real Ubuntu servers use
+[production mode](docs/production.md) (different configuration and defaults).
 
 **Before you run it**
 - **Hardware:** Wazuh single-node alone needs at least 4 CPUs, 8 GB RAM and 50 GB of disk; Shuffle needs ≥ 4 GB RAM more.
@@ -150,11 +156,17 @@ Use the EICAR test file instead of real malware.
 ```text
 .
 ├── docker-compose.yml              # The whole lab
+├── docker-compose.prod.yml         # Production mode: Wazuh core only, for the manager host
 ├── .env.example                    # Sample environment variables (copy to .env)
+├── .env.prod.example               # Sample production variables (copy to .env.prod)
 ├── scripts/
 │   ├── setup.sh                    # First-time setup: .env, vm.max_map_count, certificates, passwords
 │   ├── gen-certs.sh                # Creates the CA, TLS certificates and passwords (runs in a container)
-│   └── mint-token.sh               # Enrollment token for agents outside Docker (Windows 11)
+│   ├── mint-token.sh               # Enrollment token for agents outside Docker (Windows 11, real servers)
+│   └── prod/                       # Production: setup-manager, manager-firewall, deploy-agents,
+│                                   #   check-agents, backup, restore
+├── agent/ubuntu/                   # Install agent + Fail2Ban + YARA (+ auditd) on real Ubuntu servers,
+│                                   #   selftest, uninstall, offline bundle builder
 ├── wazuh/
 │   ├── content/
 │   │   ├── content-init.py         # Turns on standard integrations + loads custom decoders/rules into Wazuh 5
@@ -172,7 +184,9 @@ Use the EICAR test file instead of real malware.
 │   ├── run-e2e.sh                  # End-to-end test
 │   ├── docker-compose.mock.yml     # Mock VT/OTX/LLM/Shuffle/Jira to test integrations without keys
 │   └── mock-services/mock.py
-└── docs/images/                    # Screenshots of the results
+└── docs/
+    ├── production.md               # Production mode guide (production.vi.md: Vietnamese)
+    └── images/                     # Screenshots of the results
 ```
 
 ---

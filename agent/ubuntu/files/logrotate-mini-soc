@@ -1,0 +1,9 @@
+/var/log/yara/yara.json /var/log/fail2ban/fail2ban.json {
+    weekly
+    rotate 8
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+}

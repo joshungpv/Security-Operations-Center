@@ -5,3 +5,8 @@ tests/last-attack.log
 *.pem
 *.key
 __pycache__/
+.env.prod
+dist/
+hosts.txt
+backups/
+logs/

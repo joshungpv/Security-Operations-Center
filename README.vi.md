@@ -13,6 +13,10 @@ Một lệnh để dựng, một lệnh để tấn công thử và kiểm tra W
 ./tests/run-e2e.sh                                   # tấn công giả lập + kiểm tra cảnh báo
 ```
 
+> **Giám sát server Ubuntu thật?** Dùng **chế độ production**: chỉ phần lõi Wazuh trên một máy quản lý riêng,
+> agent + Fail2Ban + YARA (+ auditd) cài lên bao nhiêu server cũng được (LAN hoặc VPS), mặc định chỉ quan sát rồi mới chặn.
+> Hướng dẫn tự triển khai từng bước: **[docs/production.vi.md](docs/production.vi.md)**.
+
 ---
 
 ## Mục lục
@@ -29,6 +33,7 @@ Một lệnh để dựng, một lệnh để tấn công thử và kiểm tra W
 10. [Vận hành hằng ngày](#10-vận-hành-hằng-ngày)
 11. [Xử lý sự cố](#11-xử-lý-sự-cố)
 12. [Tài liệu tham khảo](#12-tài-liệu-tham-khảo)
+- [Chế độ production: giám sát server Ubuntu thật](docs/production.vi.md) (tài liệu riêng)
 
 ---
 
@@ -109,7 +114,8 @@ rule tuỳ chỉnh vào Wazuh 5) và `wazuh.enroll` (tạo enrollment token đ�
 ## 2. Mục đích và giới hạn
 
 Lab Blue Team thu nhỏ để **học, viết và thử rule phát hiện, thử luồng phản ứng (Shuffle → Jira), demo**.
-Không dùng để giám sát hệ thống thật.
+Bản lab không dùng để giám sát hệ thống thật; để giám sát server Ubuntu thật, dùng
+[chế độ production](docs/production.vi.md) (cấu hình và mặc định khác hẳn lab).
 
 **Trước khi chạy**
 - **Phần cứng:** riêng Wazuh single-node cần tối thiểu 4 CPU, 8 GB RAM, 50 GB đĩa; Shuffle cần thêm ≥ 4 GB RAM. Nên có ≥ 16 GB RAM, ≥ 100 GB SSD.
@@ -138,11 +144,17 @@ Không dùng để giám sát hệ thống thật.
 ```text
 .
 ├── docker-compose.yml              # Toàn bộ lab
+├── docker-compose.prod.yml         # Chế độ production: chỉ lõi Wazuh cho máy quản lý
 ├── .env.example                    # Biến môi trường mẫu (copy thành .env)
+├── .env.prod.example               # Biến môi trường mẫu cho production (copy thành .env.prod)
 ├── scripts/
 │   ├── setup.sh                    # Chuẩn bị lần đầu: .env, vm.max_map_count, chứng chỉ, mật khẩu
 │   ├── gen-certs.sh                # Sinh CA + chứng chỉ TLS + mật khẩu (chạy trong container)
-│   └── mint-token.sh               # Tạo enrollment token cho agent bên ngoài (Windows 11)
+│   ├── mint-token.sh               # Tạo enrollment token cho agent bên ngoài (Windows 11, server thật)
+│   └── prod/                       # Production: setup-manager, manager-firewall, deploy-agents,
+│                                   #   check-agents, backup, restore
+├── agent/ubuntu/                   # Cài agent + Fail2Ban + YARA (+ auditd) lên server Ubuntu thật,
+│                                   #   selftest, gỡ cài đặt, tạo bundle cho server không có Internet
 ├── wazuh/
 │   ├── content/
 │   │   ├── content-init.py         # Bật integration chuẩn + nạp decoder/rule tuỳ chỉnh vào Wazuh 5
@@ -160,7 +172,9 @@ Không dùng để giám sát hệ thống thật.
 │   ├── run-e2e.sh                  # Kiểm thử end-to-end
 │   ├── docker-compose.mock.yml     # Mock VT/OTX/LLM/Shuffle/Jira để thử tích hợp không cần key
 │   └── mock-services/mock.py
-└── docs/images/                    # Ảnh chụp kết quả
+└── docs/
+    ├── production.vi.md            # Hướng dẫn chế độ production (production.md: tiếng Anh)
+    └── images/                     # Ảnh chụp kết quả
 ```
 
 ---
