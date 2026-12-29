@@ -322,10 +322,10 @@ python3 benchmark/bench.py --label baseline --fresh     # ~40 min, result in ben
 python3 benchmark/compare.py benchmark/reference/main-75670c4.json benchmark/results/baseline-*.json
 ```
 
-Reference results (29 Dec 2026, 4 vCPU / 16 GB, files in `benchmark/reference/`). The right-hand column is an
-**experimental variant that is not on main**: whole-`/etc` real-time FIM plus command-line monitoring (snoopy) in the lab.
+Reference results (29 Dec 2026, 4 vCPU / 16 GB, files in `benchmark/reference/`). The right-hand column is main
+with real-time FIM on the whole of `/etc` and command-line monitoring (snoopy, section 6.7).
 
-| Metric | main `75670c4` | Experimental variant |
+| Metric | main `75670c4` | With `/etc` FIM + command-line monitoring |
 |---|---|---|
 | Main catalogue caught (28 techniques) | 17 (61%) | 26 (93%) |
 | Caught at medium or above | 54% | 89% |
@@ -333,8 +333,8 @@ Reference results (29 Dec 2026, 4 vCPU / 16 GB, files in `benchmark/reference/`)
 | Evasion variants caught (`holdout/`, 12) | 4 (33%) | 7 (58%) |
 | False positives from benign activity (medium+ / total) | 2 / 13 | 2 / 13 |
 | Findings the monitoring stack raises about itself | 56 | 0 |
-| Events indexed per run | 1,743 | 4,428 |
-| Peak RAM of the whole lab | 5.3 GB | 5.3 GB |
+| Events indexed per run | 1,743 | about 4,300 |
+| Peak RAM of the whole lab | 5.3 GB | 5.3–5.8 GB (varies between runs) |
 
 Details, metrics and the workflow for forks: [benchmark/README.md](benchmark/README.md).
 
@@ -436,7 +436,7 @@ docker compose exec wazuh.indexer curl -sk -u "admin:$PASS" -H 'Content-Type: ap
   `yara/yara.json`, real-time FIM on `/var/www/html`, the whole of `/etc` (cron, systemd, sudoers, accounts, firewall),
   `/var/spool/cron`, `/home`, `/root` (catches SSH `authorized_keys` persistence) and `/tmp`, `/var/tmp`, `/dev/shm`
   (dropped payloads; the Wazuh agent's own `/tmp/hc_*` temp files are ignored, they caused 56–153 false findings per run), plus
-  syscollector, SCA and rootcheck. Configuration is in `endpoints/debian13/wazuh/ossec.conf`.
+  every executed command (execmon, see 6.7), syscollector, SCA and rootcheck. Configuration is in `endpoints/debian13/wazuh/ossec.conf`.
 - `endpoints/debian13/rootfs/` holds the configuration copied into the image (Fail2Ban jails + `wazuh-json` action,
   YARA watcher, entrypoint).
 
@@ -497,6 +497,28 @@ the destination IP/port.
 > In Docker, Linux `auditd` can't monitor `execve` (no host audit subsystem, no `CAP_AUDIT_CONTROL`), so this
 > `/proc` watcher is the container-friendly approach. On real Ubuntu servers, use the auditd ruleset shipped with
 > production mode (`agent/ubuntu/files/auditd-mini-soc.rules.tpl`, see `docs/production.md`) for execve-level coverage.
+
+### 6.7 Command-line monitoring (execmon)
+
+Many post-exploitation steps leave no file and no network trace: reading `/etc/shadow`, `base64 -d` payloads, stopping
+Fail2Ban, `ufw disable`, wiping logs or shell history, setting the SUID bit, `grep -r password`, sending files out with
+`curl --data-binary @…`, encrypting files with `openssl enc`. `debian13` therefore records **every command that is
+executed**: [snoopy](https://github.com/a2o/snoopy) is loaded through `/etc/ld.so.preload`, logs each `execve` to syslog,
+rsyslog writes it to `/var/log/snoopy.log` (`/etc/rsyslog.d/30-snoopy.conf`), and `execmon.py` turns each line into JSON in
+`/var/log/execmon/exec.json` (Docker healthcheck and Wazuh agent commands are skipped). The custom decoder maps it to
+`process.command_line`, `process.executable`, `user.name`, and 13 Sigma rules named *Lệnh - …* raise findings with the
+right ATT&CK ID (T1059.004, T1140, T1003.008, T1070.002, T1070.003, T1562.001, T1562.004, T1548.001, T1136.001,
+T1552.001, T1048.003, T1486, T1105).
+
+Measured with `benchmark/` (main catalogue, together with the real-time `/etc` FIM): 26 of 28 techniques caught instead
+of 17, no extra false positives from the benign activity, the same RAM; the number of events indexed per run grows about
+2.5×. Limits, also measured (`benchmark/holdout/`): rules match the command line, so shell built-ins and redirections
+(`: > /var/log/auth.log`, `unset HISTFILE`), Python one-liners and statically linked binaries are not seen, and anyone with
+root can remove `/etc/ld.so.preload`.
+
+> snoopy is the container-friendly choice for the lab. On real servers prefer kernel-level `execve` auditing with
+> auditd (production mode ships `agent/ubuntu/files/auditd-mini-soc.rules.tpl`), which a user-space preload cannot
+> hide from.
 
 ---
 

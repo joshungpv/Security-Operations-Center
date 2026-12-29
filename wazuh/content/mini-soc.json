@@ -29,7 +29,7 @@
       },
       "check": [
         {
-          "wazuh.protocol.location": "regex_match('^/var/log/(yara|fail2ban|revshell)/[a-z0-9_-]+[.]json$')"
+          "wazuh.protocol.location": "regex_match('^/var/log/(yara|fail2ban|execmon|revshell)/[a-z0-9_-]+[.]json$')"
         }
       ],
       "normalize": [
@@ -241,6 +241,75 @@
             },
             {
               "related.ip": "array_append($destination.ip)"
+            },
+            {
+              "host.hostname": "$_tmp_json.host"
+            },
+            {
+              "_tmp_json": "delete()"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "decoder/mini-soc-execmon/0",
+      "enabled": true,
+      "parents": [
+        "decoder/mini-soc-json/0"
+      ],
+      "metadata": {
+        "title": "execmon (snoopy)",
+        "author": "mini-soc lab",
+        "description": "Lệnh thực thi do snoopy ghi lại, đã đổi sang JSON bởi execmon.py.",
+        "module": "execmon",
+        "references": [
+          "https://github.com/a2o/snoopy"
+        ],
+        "versions": [
+          "Wazuh 5.*"
+        ]
+      },
+      "check": [
+        {
+          "_tmp_json.program": "string_eq(\"execmon\")"
+        }
+      ],
+      "normalize": [
+        {
+          "map": [
+            {
+              "event.kind": "event"
+            },
+            {
+              "event.category": "array_append(process)"
+            },
+            {
+              "event.type": "array_append(start)"
+            },
+            {
+              "event.dataset": "execmon"
+            },
+            {
+              "process.command_line": "$_tmp_json.process.command_line"
+            },
+            {
+              "process.executable": "$_tmp_json.process.executable"
+            },
+            {
+              "process.pid": "$_tmp_json.process.pid"
+            },
+            {
+              "process.parent.pid": "$_tmp_json.process.ppid"
+            },
+            {
+              "process.working_directory": "$_tmp_json.process.cwd"
+            },
+            {
+              "user.name": "$_tmp_json.user.name"
+            },
+            {
+              "user.id": "$_tmp_json.user.id"
             },
             {
               "host.hostname": "$_tmp_json.host"
@@ -486,6 +555,718 @@
           ],
           "name": [
             "Command and Scripting Interpreter"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "Lệnh - reverse shell qua /dev/tcp hoặc netcat -e",
+        "author": "mini-soc lab",
+        "description": "Dòng lệnh có dấu hiệu reverse shell.",
+        "references": [
+          "https://attack.mitre.org/techniques/T1059/004/"
+        ]
+      },
+      "sigma_id": "6f1d3a52-6a0c-4c1e-9d0e-1b2f3a4c5d21",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "execmon",
+          "process.command_line|contains": [
+            "/dev/tcp/",
+            "/dev/udp/",
+            " -e /bin/sh",
+            " -e /bin/bash",
+            "bash -i"
+          ]
+        }
+      },
+      "tags": [
+        "attack.execution",
+        "attack.t1059.004"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0002"
+          ],
+          "name": [
+            "Execution"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1059.004"
+          ],
+          "name": [
+            "Unix Shell"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "Lệnh - giải mã base64 (payload che giấu)",
+        "author": "mini-soc lab",
+        "description": "Giải mã base64 trên dòng lệnh.",
+        "references": [
+          "https://attack.mitre.org/techniques/T1140/"
+        ]
+      },
+      "sigma_id": "6f1d3a52-6a0c-4c1e-9d0e-1b2f3a4c5d22",
+      "enabled": true,
+      "status": "experimental",
+      "level": "medium",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "execmon",
+          "process.command_line|contains": [
+            "base64 -d",
+            "base64 --decode",
+            "base64 -D"
+          ]
+        }
+      },
+      "tags": [
+        "attack.defense-evasion",
+        "attack.t1140"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0005"
+          ],
+          "name": [
+            "Defense Evasion"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1140"
+          ],
+          "name": [
+            "Deobfuscate/Decode Files or Information"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "Lệnh - đọc hoặc sao chép /etc/shadow",
+        "author": "mini-soc lab",
+        "description": "Truy cập file băm mật khẩu ngoài công cụ quản trị tài khoản.",
+        "references": [
+          "https://attack.mitre.org/techniques/T1003/008/"
+        ]
+      },
+      "sigma_id": "6f1d3a52-6a0c-4c1e-9d0e-1b2f3a4c5d23",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection and not filter",
+        "selection": {
+          "event.dataset": "execmon",
+          "process.command_line|contains": [
+            "/etc/shadow",
+            "/etc/gshadow"
+          ]
+        },
+        "filter": {
+          "event.dataset": "execmon",
+          "process.executable|endswith": [
+            "/passwd",
+            "/chpasswd",
+            "/useradd",
+            "/usermod",
+            "/userdel",
+            "/groupadd",
+            "/unix_chkpwd",
+            "/chage"
+          ]
+        }
+      },
+      "tags": [
+        "attack.credential-access",
+        "attack.t1003.008"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0006"
+          ],
+          "name": [
+            "Credential Access"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1003.008"
+          ],
+          "name": [
+            "/etc/passwd and /etc/shadow"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "Lệnh - xoá trắng hoặc huỷ file log",
+        "author": "mini-soc lab",
+        "description": "Lệnh truncate/shred/rm nhắm vào /var/log.",
+        "references": [
+          "https://attack.mitre.org/techniques/T1070/002/"
+        ]
+      },
+      "sigma_id": "6f1d3a52-6a0c-4c1e-9d0e-1b2f3a4c5d24",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "execmon",
+          "process.executable|endswith": [
+            "/truncate",
+            "/shred",
+            "/rm",
+            "/unlink"
+          ],
+          "process.command_line|contains": "/var/log/"
+        }
+      },
+      "tags": [
+        "attack.defense-evasion",
+        "attack.t1070.002"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0005"
+          ],
+          "name": [
+            "Defense Evasion"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1070.002"
+          ],
+          "name": [
+            "Clear Linux or Mac System Logs"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "Lệnh - xoá hoặc vô hiệu lịch sử lệnh",
+        "author": "mini-soc lab",
+        "description": "Thao tác với file lịch sử lệnh shell.",
+        "references": [
+          "https://attack.mitre.org/techniques/T1070/003/"
+        ]
+      },
+      "sigma_id": "6f1d3a52-6a0c-4c1e-9d0e-1b2f3a4c5d25",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "execmon",
+          "process.command_line|contains": [
+            ".bash_history",
+            ".zsh_history",
+            "HISTFILE=/dev/null",
+            "history -c"
+          ]
+        }
+      },
+      "tags": [
+        "attack.defense-evasion",
+        "attack.t1070.003"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0005"
+          ],
+          "name": [
+            "Defense Evasion"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1070.003"
+          ],
+          "name": [
+            "Clear Command History"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "Lệnh - dừng công cụ phòng thủ",
+        "author": "mini-soc lab",
+        "description": "Dừng Fail2Ban/Wazuh/Suricata/auditd.",
+        "references": [
+          "https://attack.mitre.org/techniques/T1562/001/"
+        ]
+      },
+      "sigma_id": "6f1d3a52-6a0c-4c1e-9d0e-1b2f3a4c5d26",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "execmon",
+          "process.command_line|contains": [
+            "fail2ban-client stop",
+            "systemctl stop fail2ban",
+            "systemctl stop wazuh",
+            "wazuh-control stop",
+            "pkill suricata",
+            "pkill -f yara",
+            "systemctl stop suricata",
+            "systemctl stop auditd",
+            "service auditd stop"
+          ]
+        }
+      },
+      "tags": [
+        "attack.defense-evasion",
+        "attack.t1562.001"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0005"
+          ],
+          "name": [
+            "Defense Evasion"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1562.001"
+          ],
+          "name": [
+            "Disable or Modify Tools"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "Lệnh - tắt hoặc xoá luật tường lửa",
+        "author": "mini-soc lab",
+        "description": "Tắt UFW hoặc xoá luật iptables/nftables.",
+        "references": [
+          "https://attack.mitre.org/techniques/T1562/004/"
+        ]
+      },
+      "sigma_id": "6f1d3a52-6a0c-4c1e-9d0e-1b2f3a4c5d27",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "execmon",
+          "process.command_line|contains": [
+            "ufw disable",
+            "nft flush ruleset",
+            "systemctl stop ufw",
+            "systemctl disable ufw"
+          ]
+        }
+      },
+      "tags": [
+        "attack.defense-evasion",
+        "attack.t1562.004"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0005"
+          ],
+          "name": [
+            "Defense Evasion"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1562.004"
+          ],
+          "name": [
+            "Disable or Modify System Firewall"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "Lệnh - đặt bit setuid",
+        "author": "mini-soc lab",
+        "description": "chmod đặt bit SUID/SGID.",
+        "references": [
+          "https://attack.mitre.org/techniques/T1548/001/"
+        ]
+      },
+      "sigma_id": "6f1d3a52-6a0c-4c1e-9d0e-1b2f3a4c5d28",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "execmon",
+          "process.executable|endswith": [
+            "/chmod"
+          ],
+          "process.command_line|contains": [
+            "u+s",
+            "+s ",
+            " 4755",
+            " 4777",
+            " 4750",
+            " 6755"
+          ]
+        }
+      },
+      "tags": [
+        "attack.privilege-escalation",
+        "attack.t1548.001"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0004"
+          ],
+          "name": [
+            "Privilege Escalation"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1548.001"
+          ],
+          "name": [
+            "Setuid and Setgid"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "Lệnh - tạo tài khoản mới",
+        "author": "mini-soc lab",
+        "description": "Tạo tài khoản cục bộ.",
+        "references": [
+          "https://attack.mitre.org/techniques/T1136/001/"
+        ]
+      },
+      "sigma_id": "6f1d3a52-6a0c-4c1e-9d0e-1b2f3a4c5d29",
+      "enabled": true,
+      "status": "experimental",
+      "level": "medium",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "execmon",
+          "process.executable|endswith": [
+            "/useradd",
+            "/adduser"
+          ]
+        }
+      },
+      "tags": [
+        "attack.persistence",
+        "attack.t1136.001"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0003"
+          ],
+          "name": [
+            "Persistence"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1136.001"
+          ],
+          "name": [
+            "Local Account"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "Lệnh - lục tìm mật khẩu trong file",
+        "author": "mini-soc lab",
+        "description": "grep đệ quy tìm chuỗi mật khẩu.",
+        "references": [
+          "https://attack.mitre.org/techniques/T1552/001/"
+        ]
+      },
+      "sigma_id": "6f1d3a52-6a0c-4c1e-9d0e-1b2f3a4c5d30",
+      "enabled": true,
+      "status": "experimental",
+      "level": "medium",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection and recursive",
+        "selection": {
+          "event.dataset": "execmon",
+          "process.executable|endswith": [
+            "/grep",
+            "/egrep",
+            "/rg"
+          ],
+          "process.command_line|contains": [
+            "password",
+            "passwd",
+            "secret",
+            "credential"
+          ]
+        },
+        "recursive": {
+          "event.dataset": "execmon",
+          "process.command_line|contains": [
+            " -r",
+            " -R",
+            "-ri",
+            "-ir",
+            "-rIi",
+            "-rIil",
+            "--recursive"
+          ]
+        }
+      },
+      "tags": [
+        "attack.credential-access",
+        "attack.t1552.001"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0006"
+          ],
+          "name": [
+            "Credential Access"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1552.001"
+          ],
+          "name": [
+            "Credentials In Files"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "Lệnh - đẩy dữ liệu ra ngoài bằng curl/wget",
+        "author": "mini-soc lab",
+        "description": "curl/wget gửi file ra ngoài.",
+        "references": [
+          "https://attack.mitre.org/techniques/T1048/003/"
+        ]
+      },
+      "sigma_id": "6f1d3a52-6a0c-4c1e-9d0e-1b2f3a4c5d31",
+      "enabled": true,
+      "status": "experimental",
+      "level": "medium",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "execmon",
+          "process.executable|endswith": [
+            "/curl",
+            "/wget"
+          ],
+          "process.command_line|contains": [
+            "--data-binary @",
+            "-d @",
+            "--upload-file",
+            " -T ",
+            "-F file=@",
+            "--post-file"
+          ]
+        }
+      },
+      "tags": [
+        "attack.exfiltration",
+        "attack.t1048.003"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0010"
+          ],
+          "name": [
+            "Exfiltration"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1048.003"
+          ],
+          "name": [
+            "Exfiltration Over Unencrypted Non-C2 Protocol"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "Lệnh - mã hoá file hàng loạt bằng openssl",
+        "author": "mini-soc lab",
+        "description": "openssl enc mã hoá file (có thể là ransomware).",
+        "references": [
+          "https://attack.mitre.org/techniques/T1486/"
+        ]
+      },
+      "sigma_id": "6f1d3a52-6a0c-4c1e-9d0e-1b2f3a4c5d32",
+      "enabled": true,
+      "status": "experimental",
+      "level": "medium",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "execmon",
+          "process.executable|endswith": [
+            "/openssl"
+          ],
+          "process.command_line|contains": [
+            " enc ",
+            "-aes"
+          ]
+        }
+      },
+      "tags": [
+        "attack.impact",
+        "attack.t1486"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0040"
+          ],
+          "name": [
+            "Impact"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1486"
+          ],
+          "name": [
+            "Data Encrypted for Impact"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "Lệnh - tải file thực thi vào thư mục tạm",
+        "author": "mini-soc lab",
+        "description": "curl/wget ghi file vào /tmp, /var/tmp, /dev/shm.",
+        "references": [
+          "https://attack.mitre.org/techniques/T1105/"
+        ]
+      },
+      "sigma_id": "6f1d3a52-6a0c-4c1e-9d0e-1b2f3a4c5d33",
+      "enabled": true,
+      "status": "experimental",
+      "level": "low",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "execmon",
+          "process.executable|endswith": [
+            "/curl",
+            "/wget"
+          ],
+          "process.command_line|contains": [
+            " /tmp/",
+            " /var/tmp/",
+            " /dev/shm/",
+            "-o /tmp",
+            "-O /tmp"
+          ]
+        }
+      },
+      "tags": [
+        "attack.command-and-control",
+        "attack.t1105"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0011"
+          ],
+          "name": [
+            "Command and Control"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1105"
+          ],
+          "name": [
+            "Ingress Tool Transfer"
           ]
         }
       }

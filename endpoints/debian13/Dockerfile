@@ -10,7 +10,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       apache2 openssh-server rsyslog fail2ban ufw iptables yara inotify-tools \
-      python3 ca-certificates curl procps iproute2 tzdata sudo \
+      python3 ca-certificates curl snoopy procps iproute2 tzdata sudo \
  && rm -rf /var/lib/apt/lists/*
 
 # ---- Wazuh agent (copy từ image chính thức) ----
@@ -34,6 +34,9 @@ RUN chmod +x /usr/local/bin/*.sh \
  && sed -i 's/^module(load="imklog"/#module(load="imklog"/' /etc/rsyslog.conf \
  && touch /var/log/auth.log /var/log/fail2ban.log /var/log/yara/yara.json /var/log/revshell/revshell.json /var/log/fail2ban/fail2ban.json
 
+# Giám sát lệnh thực thi (execve) bằng snoopy: mọi tiến trình mới nạp libsnoopy qua ld.so.preload
+RUN chmod +x /usr/local/bin/execmon.py \
+ && lib=$(dpkg -L snoopy | grep -m1 'libsnoopy.so$') && echo "$lib" > /etc/ld.so.preload
 EXPOSE 22 80
 HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=5 \
   CMD /var/ossec/bin/wazuh-control status | grep -q "wazuh-agentd is running" && curl -fs http://localhost/ >/dev/null

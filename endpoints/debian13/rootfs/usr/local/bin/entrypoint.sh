@@ -8,6 +8,11 @@ log() { echo "[debian13] $*"; }
 id syslog >/dev/null 2>&1 && chown syslog:adm /var/log/auth.log
 rsyslogd || log "rsyslogd lỗi"
 
+# 1b) execmon: log lệnh thực thi của snoopy (qua rsyslog) -> JSON cho Wazuh
+mkdir -p /var/log/execmon && touch /var/log/snoopy.log /var/log/execmon/exec.json
+id syslog >/dev/null 2>&1 && chown syslog:adm /var/log/snoopy.log
+(tail -n0 -F /var/log/snoopy.log 2>/dev/null | python3 -u /usr/local/bin/execmon.py /var/log/execmon/exec.json) &
+
 # 2) UFW (cần NET_ADMIN). Lỗi thì chỉ cảnh báo, không dừng container.
 if [ "${ENABLE_UFW:-true}" = "true" ]; then
   sed -i 's/^IPV6=.*/IPV6=no/' /etc/default/ufw

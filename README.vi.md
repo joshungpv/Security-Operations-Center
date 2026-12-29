@@ -308,10 +308,10 @@ python3 benchmark/bench.py --label baseline --fresh     # ~40 phút, kết quả
 python3 benchmark/compare.py benchmark/reference/main-75670c4.json benchmark/results/baseline-*.json
 ```
 
-Kết quả tham chiếu (29/12/2026, 4 vCPU / 16 GB, file ở `benchmark/reference/`). Cột bên phải là **phương án thử
-nghiệm, chưa có trên main**: FIM theo dõi tức thời cả `/etc` và giám sát dòng lệnh (snoopy) trong lab.
+Kết quả tham chiếu (29/12/2026, 4 vCPU / 16 GB, file ở `benchmark/reference/`). Cột bên phải là main có FIM
+theo dõi tức thời cả `/etc` và giám sát dòng lệnh (snoopy, mục 6.7).
 
-| Chỉ số | main `75670c4` | Phương án thử nghiệm |
+| Chỉ số | main `75670c4` | Có FIM `/etc` + giám sát dòng lệnh |
 |---|---|---|
 | Bắt được ở bộ chính (28 kỹ thuật) | 17 (61%) | 26 (93%) |
 | Bắt được ở mức medium trở lên | 54% | 89% |
@@ -319,8 +319,8 @@ nghiệm, chưa có trên main**: FIM theo dõi tức thời cả `/etc` và gi�
 | Bắt được ở bộ né (`holdout/`, 12) | 4 (33%) | 7 (58%) |
 | Báo nhầm khi chỉ có hoạt động bình thường (medium+ / tổng) | 2 / 13 | 2 / 13 |
 | Cảnh báo do chính hệ thống giám sát tự sinh | 56 | 0 |
-| Sự kiện vào indexer mỗi lượt | 1.743 | 4.428 |
-| RAM đỉnh cả lab | 5,3 GB | 5,3 GB |
+| Sự kiện vào indexer mỗi lượt | 1.743 | khoảng 4.300 |
+| RAM đỉnh cả lab | 5,3 GB | 5,3–5,8 GB (dao động giữa các lượt) |
 
 Chi tiết chỉ số và quy trình cho bản fork: [benchmark/README.vi.md](benchmark/README.vi.md).
 
@@ -420,7 +420,7 @@ docker compose exec wazuh.indexer curl -sk -u "admin:$PASS" -H 'Content-Type: ap
 - Agent thu thập: `auth.log`, log Apache, `fail2ban.log` + `fail2ban/fail2ban.json`, `suricata/eve.json`, `yara/yara.json`,
   FIM thời gian thực trên `/var/www/html`, toàn bộ `/etc` (cron, systemd, sudoers, tài khoản, tường lửa), `/var/spool/cron`,
   `/home`, `/root` (bắt cài cắm qua SSH `authorized_keys`) và `/tmp`, `/var/tmp`, `/dev/shm` (payload bị thả; bỏ qua file tạm
-  `/tmp/hc_*` của chính Wazuh agent, vốn sinh 56–153 finding giả mỗi lượt đo); syscollector, SCA, rootcheck.
+  `/tmp/hc_*` của chính Wazuh agent, vốn sinh 56–153 finding giả mỗi lượt đo); mọi lệnh được thực thi (execmon, xem 6.7); syscollector, SCA, rootcheck.
   Cấu hình ở `endpoints/debian13/wazuh/ossec.conf`.
 - `endpoints/debian13/rootfs/` chứa cấu hình được copy vào image (Fail2Ban jail + action `wazuh-json`, YARA watcher, entrypoint).
 
@@ -478,6 +478,27 @@ sinh finding mức `critical` (MITRE T1059) kèm tiến trình và IP/cổng đ�
 > Trong Docker, `auditd` không giám sát được `execve` (không có hệ thống audit của nhân, thiếu `CAP_AUDIT_CONTROL`),
 > nên watcher `/proc` này là cách phù hợp cho container. Trên server Ubuntu thật, dùng bộ luật auditd của chế độ
 > server (`agent/ubuntu/files/auditd-mini-soc.rules.tpl`, xem `docs/production.vi.md`) để giám sát ở mức execve.
+
+### 6.7 Giám sát dòng lệnh (execmon)
+
+Nhiều bước sau khi xâm nhập không để lại file hay dấu vết mạng: đọc `/etc/shadow`, chạy payload `base64 -d`, dừng
+Fail2Ban, `ufw disable`, xoá log hay lịch sử lệnh, đặt bit SUID, `grep -r password`, gửi file ra ngoài bằng
+`curl --data-binary @…`, mã hoá file bằng `openssl enc`. Vì vậy `debian13` ghi lại **mọi lệnh được thực thi**:
+[snoopy](https://github.com/a2o/snoopy) được nạp qua `/etc/ld.so.preload`, ghi mỗi `execve` vào syslog, rsyslog ghi ra
+`/var/log/snoopy.log` (`/etc/rsyslog.d/30-snoopy.conf`), rồi `execmon.py` đổi từng dòng thành JSON trong
+`/var/log/execmon/exec.json` (bỏ qua lệnh của healthcheck Docker và của Wazuh agent). Decoder tuỳ chỉnh đưa vào các trường
+`process.command_line`, `process.executable`, `user.name`, và 13 rule Sigma tên *Lệnh - …* sinh finding với đúng mã
+ATT&CK (T1059.004, T1140, T1003.008, T1070.002, T1070.003, T1562.001, T1562.004, T1548.001, T1136.001, T1552.001,
+T1048.003, T1486, T1105).
+
+Đo bằng `benchmark/` (bộ chính, cùng với FIM tức thời `/etc`): bắt 26/28 kỹ thuật thay vì 17, không thêm báo nhầm khi chỉ
+có hoạt động bình thường, RAM không đổi; số sự kiện vào indexer mỗi lượt tăng khoảng 2,5 lần. Giới hạn, cũng đã đo
+(`benchmark/holdout/`): rule so khớp dòng lệnh nên lệnh có sẵn của shell và chuyển hướng (`: > /var/log/auth.log`,
+`unset HISTFILE`), lệnh Python một dòng và chương trình biên dịch tĩnh đều không thấy, và ai có root đều xoá được
+`/etc/ld.so.preload`.
+
+> snoopy hợp cho lab chạy trong container. Trên server thật nên dùng auditd ghi `execve` ở mức kernel (chế độ production
+> có sẵn `agent/ubuntu/files/auditd-mini-soc.rules.tpl`), thứ mà một thư viện nạp ở user-space không che được.
 
 ---
 
