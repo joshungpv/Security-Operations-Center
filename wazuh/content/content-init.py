@@ -278,10 +278,90 @@ def ensure_detector(spec):
     sys.exit(f"[content-init] lỗi tạo detector: {st} {res}")
 
 
+def ensure_user_detector(name, detector_type, index, rule_titles):
+    """Tạo một detector tuỳ chỉnh (đọc index sự kiện cho sẵn) gắn các custom rule theo tiêu đề."""
+    if detectors_named(name):
+        print(f"[content-init] = detector '{name}' đã có")
+        return
+    rule_ids = []
+    for t in rule_titles:
+        doc = find_in_space("wazuh-threatintel-rules", "document.metadata.title", t, "custom")
+        if doc:
+            rule_ids.append({"id": doc["id"]})
+    if not rule_ids:
+        print(f"[content-init] ! chưa thấy rule custom cho detector '{name}', bỏ qua")
+        return
+    body = {
+        "type": "detector", "detector_type": detector_type, "name": name, "enabled": True,
+        "schedule": {"period": {"interval": 1, "unit": "MINUTES"}},
+        "inputs": [{"detector_input": {
+            "description": f"Detector tuỳ chỉnh mini-SOC ({name})",
+            "indices": [index],
+            "custom_rules": rule_ids, "pre_packaged_rules": []}}],
+        "triggers": [],
+    }
+    for _ in range(12):
+        st, res = call("POST", "/_plugins/_security_analytics/detectors", body)
+        if st in (200, 201):
+            print(f"[content-init] + detector '{name}' ({len(rule_ids)} rule): {res.get('_id')}")
+            return
+        time.sleep(10)
+    sys.exit(f"[content-init] lỗi tạo detector '{name}': {st} {res}")
+
+
+def fim_content():
+    """Nâng mức cảnh báo cho thay đổi FIM nhạy cảm (vd authorized_keys) bằng một integration +
+    detector riêng, vì detector FIM chuẩn không cho gắn custom rule."""
+    spec = load("mini-soc-fim.json")
+    title = spec["integration"]["metadata"]["title"]
+    rule_titles = [r["metadata"]["title"] for r in spec["rules"]]
+
+    if find_in_space("wazuh-threatintel-integrations", "document.metadata.title", title, "custom"):
+        print(f"[content-init] = integration '{title}' đã ở space custom")
+        ensure_user_detector(spec["detector_name"], "wazuh-fim", spec["detector_index"], rule_titles)
+        return
+
+    integ = find_in_space("wazuh-threatintel-integrations", "document.metadata.title", title, "draft")
+    if integ:
+        integ_id = integ["id"]
+    else:
+        st, res = call("POST", f"{CM}/integrations", {"resource": spec["integration"]})
+        if st != 201:
+            sys.exit(f"[content-init] lỗi tạo integration '{title}': {st} {res}")
+        integ_id = res["message"]
+    print(f"[content-init] integration '{title}' = {integ_id}")
+
+    for rule in spec["rules"]:
+        rtitle = rule["metadata"]["title"]
+        if find_in_space("wazuh-threatintel-rules", "document.metadata.title", rtitle, "draft") \
+                or find_in_space("wazuh-threatintel-rules", "document.metadata.title", rtitle, "custom"):
+            print(f"[content-init] = rule '{rtitle}' đã có")
+            continue
+        st, res = call("POST", f"{CM}/rules", {"integration": integ_id, "resource": rule})
+        if st != 201:
+            sys.exit(f"[content-init] lỗi tạo rule '{rtitle}': {st} {res}")
+        print(f"[content-init] + rule '{rtitle}' = {res['message']}")
+
+    for src in ("draft", "test"):
+        st, prev = call("GET", f"{CM}/promote?space={src}")
+        if st != 200:
+            sys.exit(f"[content-init] lỗi xem trước promote {src}: {st} {prev}")
+        st, res = call("POST", f"{CM}/promote", {"space": src, "changes": prev["changes"]})
+        print(f"[content-init] promote {src} -> {'test' if src == 'draft' else 'custom'}: {st} {res}")
+        if st != 200:
+            sys.exit(1)
+        time.sleep(3)
+
+    global CHANGED
+    CHANGED = True
+    ensure_user_detector(spec["detector_name"], "wazuh-fim", spec["detector_index"], rule_titles)
+
+
 if __name__ == "__main__":
     wait_ready()
     enable_standard()
     custom_content()
+    fim_content()
     if CHANGED:
         # Manager đồng bộ nội dung từ indexer khoảng 30 giây một lần: chờ để sự kiện đầu tiên
         # của endpoint được decode bằng nội dung mới.

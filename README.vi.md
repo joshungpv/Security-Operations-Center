@@ -342,6 +342,18 @@ Sửa file JSON rồi chạy lại: `docker compose up content-init` (script ide
 integration trong *Ruleset* của dashboard hoặc `DELETE /_plugins/_content_manager/space/draft`). Rule tuỳ chỉnh được
 gắn vào detector `mini-soc-custom`.
 
+**Rule FIM mức cao (`wazuh/content/mini-soc-fim.json`).** Cảnh báo FIM chuẩn khi file mới/đổi chỉ ở mức `low`, quá
+nhẹ cho một hành vi cài cắm duy trì. Detector `wazuh-fim` chuẩn không cho gắn custom rule, nên `content-init` tạo một
+integration `wazuh-fim` riêng và detector **`mini-soc-fim`** (đọc `wazuh-events-v5-system-activity`) cho các rule FIM
+mức cao hơn:
+
+| Loại | Tên | Ý nghĩa |
+|---|---|---|
+| Rule | Persistence – khóa SSH authorized_keys bị thêm/sửa | `high`, MITRE T1098.004 |
+
+Khi `~/.ssh/authorized_keys` thay đổi, sẽ sinh finding mức `high` (và được `soc-enricher` đẩy sang Jira) bên cạnh
+finding `low` "File created" chuẩn. Thêm rule cho các đường dẫn nhạy cảm khác vào cùng file này.
+
 Thử một dòng log với rule bằng logtest:
 
 ```bash
