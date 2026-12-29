@@ -43,11 +43,11 @@ One command to build it, one command to attack it and check that Wazuh detected 
 flowchart LR
     subgraph HOST["Docker host (Linux)"]
         direction LR
-        subgraph NET["Docker network mini-soc-net · 172.30.10.0/24 · gateway .1"]
+        subgraph LAB["lab-net · 172.30.30.0/24 (attacker ↔ endpoint only)"]
             direction TB
-            ATT["🕵️ attacker<br/>172.30.10.100<br/>nmap · hydra · nikto · sqlmap"]
+            ATT["🕵️ attacker<br/>172.30.30.100<br/>nmap · hydra · nikto · sqlmap"]
 
-            subgraph DEB["debian13 · 172.30.10.20"]
+            subgraph DEB["debian13 · agent-net .20 + lab-net .20"]
                 direction TB
                 APACHE["Apache :80"]
                 SSH["OpenSSH :22"]
@@ -55,12 +55,15 @@ flowchart LR
                 F2B["Fail2Ban"]
                 YARA["YARA watcher"]
                 AGENT["Wazuh agent 5.0.0"]
-                SURI["Suricata IDS<br/>(shared network namespace)"]
+                SURI["Suricata IDS<br/>(shared netns, sniffs all NICs)"]
             end
+        end
 
+        subgraph BACK["soc-net backend · 172.30.10.0/24 (SIEM core, isolated from the endpoint)"]
+            direction TB
             subgraph WAZUH["SIEM / XDR · Wazuh 5.0.0"]
                 direction TB
-                MGR["wazuh.manager<br/>172.30.10.10<br/>:1517 agents · :55000 API"]
+                MGR["wazuh.manager<br/>soc-net .10 · agent-net .10<br/>:1517 agents · :55000 API"]
                 IDX["wazuh.indexer<br/>172.30.10.11<br/>Sigma rules · detectors · findings"]
                 DASH["wazuh.dashboard<br/>172.30.10.12 · :443"]
             end
@@ -78,7 +81,7 @@ flowchart LR
     JIRA["Jira Service Management"]
 
     ATT -- "scan / brute force / web attack / malware drop" --> DEB
-    AGENT -- "logs + telemetry (HTTPS :1517)" --> MGR
+    AGENT -- "logs + telemetry (agent-net, HTTPS :1517)" --> MGR
     WIN -- "logs + telemetry (HTTPS :1517 via host IP)" --> MGR
     MGR --> IDX --> DASH
     IDX -- "findings" --> ENR
@@ -94,17 +97,21 @@ flowchart LR
 
 | Component | Container | IP (default) | Port published on host | Role |
 |---|---|---|---|---|
-| Wazuh manager | `wazuh.manager` | 172.30.10.10 | 1514, 1517, 55000 | Receives agent logs, Engine decodes/normalizes events, Server API |
+| Wazuh manager | `wazuh.manager` | soc-net .10 + agent-net .10 | 1514, 1517, 55000 | Receives agent logs, Engine decodes/normalizes events, Server API |
 | Wazuh indexer | `wazuh.indexer` | 172.30.10.11 | – | Stores events, runs Sigma rules (Ruleset Management), creates *findings* |
 | Wazuh dashboard | `wazuh.dashboard` | 172.30.10.12 | 443 | Analyst UI |
-| Debian 13 target | `debian13` | 172.30.10.20 | 8080→80, 2222→22 | Apache, SSH, UFW, Fail2Ban, YARA, Wazuh agent |
+| Debian 13 target | `debian13` | agent-net .20 + lab-net .20 | 8080→80, 2222→22 | Apache, SSH, UFW, Fail2Ban, YARA, Wazuh agent |
 | Suricata IDS | `suricata` | shares the IP of `debian13` | – | Listens directly on the `debian13` interface, writes `eve.json` |
 | soc-enricher | `soc-enricher` | 172.30.10.40 | – | Enriches findings (VT/OTX/LLM) and forwards them to Shuffle/Jira |
-| Attacker | `attacker` | 172.30.10.100 | – | Attack simulation tools |
+| Attacker | `attacker` | lab-net .100 | – | Attack simulation tools |
 | Shuffle (optional) | `shuffle-*` | 172.30.10.50–53 | 3001, 3443 | SOAR: webhook → Jira workflow |
 | Windows 11 | external VM | an IP on your network | – | Sysmon + Wazuh agent, connects to the Docker host's IP |
 
-Change the subnet with `SOC_NET_PREFIX` in `.env` (for example if it clashes with an existing network).
+The lab uses three isolated Docker networks so a compromised endpoint cannot reach the SIEM core:
+`soc-net` (backend: indexer, manager, dashboard, soc-enricher), `agent-net` (manager ↔ debian13, agent ports only),
+and `lab-net` (attacker ↔ debian13). `debian13` sits on `agent-net` + `lab-net`; the attacker is only on `lab-net`,
+so it can reach the target but not the indexer, dashboard or API. Change the subnets with `SOC_NET_PREFIX`,
+`SOC_AGENT_NET_PREFIX` and `SOC_LAB_NET_PREFIX` in `.env` (for example if one clashes with an existing network).
 
 Two services run once at startup and then exit: `wazuh.content-init` (turns on the Suricata/iptables integrations and
 loads the custom rules into Wazuh 5) and `wazuh.enroll` (creates an enrollment token so `debian13` enrolls its agent
@@ -376,7 +383,9 @@ docker compose exec wazuh.indexer curl -sk -u "admin:$PASS" -H 'Content-Type: ap
 ### 6.3 Suricata
 
 - The `suricata` container uses `network_mode: service:debian13`, so it sees exactly the traffic in and out of the target
-  (like Suricata installed on the host). It runs as an AF_PACKET IDS on `eth0`.
+  (like Suricata installed on the host). It runs as an AF_PACKET IDS and, by default, sniffs **all** of the endpoint's
+  network interfaces (debian13 is on `agent-net` + `lab-net`), so attack traffic is caught whichever NIC it arrives on;
+  pin one with `SURICATA_IFACE`.
 - Local rules in `suricata/rules/local.rules` (sid 9000001+): Nmap SYN scan, port scan, Nikto/sqlmap/NSE user-agents,
   SQLi, path traversal, webshell, EICAR over HTTP, SSH connection burst.
 - Set `SURICATA_UPDATE=yes` to also download the ET Open ruleset with `suricata-update` (needs Internet access).
@@ -484,7 +493,8 @@ See `.env.example` for the full list (comments in Vietnamese). The common ones:
 |---|---|---|
 | `WAZUH_VERSION` | `5.0.0` | Wazuh image tag |
 | `INDEXER_HEAP_SIZE` | `2g` | wazuh-indexer heap. Don't go below `2g` (see section 11) |
-| `SOC_NET_PREFIX` | `172.30.10` | Docker subnet of the lab |
+| `SOC_NET_PREFIX` / `SOC_AGENT_NET_PREFIX` / `SOC_LAB_NET_PREFIX` | `172.30.10` / `172.30.20` / `172.30.30` | Docker subnets: backend / agent / lab |
+| `SURICATA_IFACE` | *(all NICs)* | Pin Suricata to one interface instead of sniffing all |
 | `WAZUH_MANAGER_PUBLIC_ADDRESS` | auto-detected | IP/DNS that agents outside Docker use to reach the manager |
 | `DASHBOARD_PORT` / `TARGET_HTTP_PORT` / `TARGET_SSH_PORT` | `443` / `8080` / `2222` | Published ports |
 | `TARGET_BASE_IMAGE` | `debian:13` | Base image of the target |
@@ -531,7 +541,7 @@ docker compose down -v && rm -rf config/   # wipe everything (data + certificate
 | `wazuh.indexer` keeps restarting, log says `max virtual memory areas vm.max_map_count` | `sudo sysctl -w vm.max_map_count=262144` |
 | Log says `max file descriptors [...] too low` | The Docker daemon has a low `nofile` limit; raise `LimitNOFILE` for the docker service (systemd) |
 | `bind source path does not exist: ./config/...` | `./scripts/setup.sh` hasn't been run |
-| `Pool overlaps with other one on this address space` | `172.30.10.0/24` clashes with another network → change `SOC_NET_PREFIX` |
+| `Pool overlaps with other one on this address space` | a lab subnet clashes with another network → change `SOC_NET_PREFIX`, `SOC_AGENT_NET_PREFIX` or `SOC_LAB_NET_PREFIX` |
 | `content-init` exits with an error | `docker compose logs content-init`; run `docker compose up content-init` again (idempotent) |
 | No Suricata alerts | Check that `docker compose logs content-init` shows *integration 'suricata' đã bật, Engine decode được, detector đang chạy* (enabled, decoded, detector running) |
 | Windows agent fails with `no alternative certificate subject name matches target` | The host IP isn't in the certificate → section 8 step 1 |

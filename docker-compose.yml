@@ -93,6 +93,7 @@ services:
       - ./config/wazuh_manager/certs/wazuh.manager-apid-key.pem:/etc/wazuh-manager/certs/apid-key.pem:ro
     networks:
       soc-net: { ipv4_address: "${SOC_NET_PREFIX:-172.30.10}.10" }
+      agent-net: { ipv4_address: "${SOC_AGENT_NET_PREFIX:-172.30.20}.10" }
 
   wazuh.dashboard:
     image: wazuh/wazuh-dashboard:${WAZUH_VERSION:-5.0.0}
@@ -198,8 +199,11 @@ services:
       - debian13-ossec-etc:/var/ossec/etc
       - suricata-logs:/var/log/suricata:ro
       - ./yara/rules.yar:/etc/yara/rules.yar:ro
+    # Chỉ ở mạng agent (nói chuyện với manager) và mạng lab (nhận tấn công);
+    # KHÔNG ở mạng backend nên không chạm được indexer/dashboard.
     networks:
-      soc-net: { ipv4_address: "${SOC_NET_PREFIX:-172.30.10}.20" }
+      agent-net: { ipv4_address: "${SOC_AGENT_NET_PREFIX:-172.30.20}.20" }
+      lab-net: { ipv4_address: "${SOC_LAB_NET_PREFIX:-172.30.30}.20" }
 
   # Suricata IDS nghe trực tiếp trên card mạng của debian13 (dùng chung network namespace)
   suricata:
@@ -256,10 +260,12 @@ services:
     cap_add: [NET_ADMIN, NET_RAW]
     environment:
       - TARGET=debian13
+    # Attacker chỉ ở mạng lab -> chạm được debian13, KHÔNG chạm tới lõi Wazuh.
     networks:
-      soc-net: { ipv4_address: "${SOC_NET_PREFIX:-172.30.10}.100" }
+      lab-net: { ipv4_address: "${SOC_LAB_NET_PREFIX:-172.30.30}.100" }
 
 networks:
+  # Mạng backend của SIEM: indexer, manager, dashboard, soc-enricher, các job khởi tạo.
   soc-net:
     name: mini-soc-net
     driver: bridge
@@ -267,6 +273,22 @@ networks:
       config:
         - subnet: "${SOC_NET_PREFIX:-172.30.10}.0/24"
           gateway: "${SOC_NET_PREFIX:-172.30.10}.1"
+  # Mạng agent: chỉ manager và endpoint, cho cổng agent 1514/1517.
+  agent-net:
+    name: mini-soc-agent-net
+    driver: bridge
+    ipam:
+      config:
+        - subnet: "${SOC_AGENT_NET_PREFIX:-172.30.20}.0/24"
+          gateway: "${SOC_AGENT_NET_PREFIX:-172.30.20}.1"
+  # Mạng lab: chỉ attacker và endpoint bị tấn công.
+  lab-net:
+    name: mini-soc-lab-net
+    driver: bridge
+    ipam:
+      config:
+        - subnet: "${SOC_LAB_NET_PREFIX:-172.30.30}.0/24"
+          gateway: "${SOC_LAB_NET_PREFIX:-172.30.30}.1"
 
 secrets:
   indexer_credentials:
