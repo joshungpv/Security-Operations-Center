@@ -1,0 +1,17 @@
+# Chỉ dùng khi cài agent bằng bundle (--method bundle). Gói .deb chính thức tự có unit riêng.
+[Unit]
+Description=Wazuh agent (mini-SOC bundle)
+Wants=network-online.target
+After=network.target network-online.target
+
+[Service]
+Type=forking
+LimitNOFILE=65536
+ExecStart=/usr/bin/env /var/ossec/bin/wazuh-control start
+ExecStop=/usr/bin/env /var/ossec/bin/wazuh-control stop
+ExecReload=/usr/bin/env /var/ossec/bin/wazuh-control reload
+KillMode=process
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

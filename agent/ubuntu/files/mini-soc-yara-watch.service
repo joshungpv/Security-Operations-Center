@@ -1,0 +1,14 @@
+[Unit]
+Description=mini-SOC YARA watcher (quét file mới bằng YARA, báo cho Wazuh)
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/mini-soc-yara-watch
+Restart=on-failure
+RestartSec=10
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target
