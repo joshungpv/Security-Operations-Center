@@ -1,0 +1,31 @@
+[DEFAULT]
+# Mạng nội bộ của lab KHÔNG bị loại trừ để có thể thấy attacker bị chặn.
+ignoreip  = 127.0.0.1/8
+bantime   = 10m
+findtime  = 10m
+maxretry  = 5
+# Đọc file log trực tiếp (container không có systemd-journald)
+backend   = polling
+banaction = iptables-multiport
+# Chặn bằng iptables + ghi sự kiện JSON cho Wazuh
+action    = %(action_)s
+            wazuh-json[name=%(__name__)s]
+
+[sshd]
+enabled  = true
+port     = ssh
+logpath  = /var/log/auth.log
+backend  = polling
+
+[apache-auth]
+enabled  = true
+logpath  = /var/log/apache2/error.log
+
+[apache-badbots]
+enabled  = true
+logpath  = /var/log/apache2/access.log
+maxretry = 1
+
+[apache-noscript]
+enabled  = true
+logpath  = /var/log/apache2/error.log

@@ -1,0 +1,19 @@
+# Rule cục bộ cho lab mini-SOC (sid 9000000+). Bộ ET Open được tải thêm nếu bật SURICATA_UPDATE=yes.
+
+# --- Trinh sát / quét cổng ---
+alert tcp any any -> $HOME_NET any (msg:"MINI-SOC SCAN Nmap TCP SYN scan"; flow:stateless; flags:S,12; window:1024; threshold:type both, track by_src, count 20, seconds 10; classtype:attempted-recon; sid:9000001; rev:2;)
+alert tcp any any -> $HOME_NET any (msg:"MINI-SOC SCAN Possible port scan (many SYN)"; flow:stateless; flags:S,12; threshold:type both, track by_src, count 60, seconds 10; classtype:attempted-recon; sid:9000002; rev:1;)
+
+# --- Quét web / công cụ tấn công ---
+alert http any any -> $HOME_NET any (msg:"MINI-SOC WEB Nikto scanner User-Agent"; flow:established,to_server; http.user_agent; content:"Nikto"; nocase; classtype:web-application-attack; sid:9000010; rev:1;)
+alert http any any -> $HOME_NET any (msg:"MINI-SOC WEB sqlmap User-Agent"; flow:established,to_server; http.user_agent; content:"sqlmap"; nocase; classtype:web-application-attack; sid:9000011; rev:1;)
+alert http any any -> $HOME_NET any (msg:"MINI-SOC WEB Nmap NSE HTTP probe"; flow:established,to_server; http.user_agent; content:"Nmap Scripting Engine"; nocase; classtype:attempted-recon; sid:9000012; rev:1;)
+alert http any any -> $HOME_NET any (msg:"MINI-SOC WEB SQL injection attempt (UNION SELECT)"; flow:established,to_server; http.uri; content:"union"; nocase; content:"select"; nocase; distance:0; classtype:web-application-attack; sid:9000013; rev:1;)
+alert http any any -> $HOME_NET any (msg:"MINI-SOC WEB Path traversal attempt"; flow:established,to_server; http.uri; content:"../"; pcre:"/(\.\.\/){2,}/"; classtype:web-application-attack; sid:9000014; rev:1;)
+alert http any any -> $HOME_NET any (msg:"MINI-SOC WEB Possible webshell command execution"; flow:established,to_server; http.uri; pcre:"/[?&](cmd|exec|command)=/i"; classtype:web-application-attack; sid:9000015; rev:1;)
+
+# --- Malware test ---
+alert http any any -> any any (msg:"MINI-SOC MALWARE EICAR test string in HTTP"; flow:established; file.data; content:"EICAR-STANDARD-ANTIVIRUS-TEST-FILE"; classtype:trojan-activity; sid:9000020; rev:1;)
+
+# --- Brute force SSH (nhiều kết nối mới tới cổng 22 trong thời gian ngắn) ---
+alert tcp any any -> $HOME_NET 22 (msg:"MINI-SOC BRUTEFORCE SSH connection burst"; flow:to_server; flags:S,12; threshold:type both, track by_src, count 8, seconds 30; classtype:attempted-admin; sid:9000030; rev:1;)

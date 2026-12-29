@@ -1,0 +1,7 @@
+# Bí mật và dữ liệu sinh ra khi chạy
+.env
+config/
+tests/last-attack.log
+*.pem
+*.key
+__pycache__/
