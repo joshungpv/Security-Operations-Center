@@ -357,6 +357,18 @@ Rule titles are in Vietnamese, as they appear on the dashboard. Edit the JSON fi
 dashboard's *Ruleset* or call `DELETE /_plugins/_content_manager/space/draft`). The custom rules are attached to the
 `mini-soc-custom` detector.
 
+**High-severity FIM rules (`wazuh/content/mini-soc-fim.json`).** Wazuh's standard FIM finding for a new/changed file
+is only `low`, which is too quiet for a persistence attempt. The standard `wazuh-fim` detector cannot take custom
+rules, so `content-init` creates a separate `wazuh-fim` custom integration and a dedicated **`mini-soc-fim`** detector
+(over `wazuh-events-v5-system-activity`) for higher-severity FIM rules:
+
+| Type | Name | Purpose |
+|---|---|---|
+| Rule | Persistence – khóa SSH authorized_keys bị thêm/sửa (SSH authorized_keys added/changed) | `high`, MITRE T1098.004 |
+
+A change to any `~/.ssh/authorized_keys` then raises a `high` finding (which also reaches `soc-enricher` → Jira)
+alongside the standard `low` "File created". Add more sensitive-path rules to the same file.
+
 Test a log line against the rules with logtest:
 
 ```bash
