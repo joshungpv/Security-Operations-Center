@@ -338,7 +338,8 @@ docker compose exec wazuh.indexer curl -sk -u "admin:$PASS" -H 'Content-Type: ap
 - Dịch vụ: Apache (`/var/www/html`, thư mục upload `uploads/` cố ý để ghi được), OpenSSH (tài khoản `victim` mật khẩu yếu
   để mô phỏng), rsyslog, UFW (deny incoming, chỉ mở 22/80), Fail2Ban, YARA watcher.
 - Agent thu thập: `auth.log`, log Apache, `fail2ban.log` + `fail2ban/fail2ban.json`, `suricata/eve.json`, `yara/yara.json`,
-  FIM thời gian thực trên `/var/www/html`, `/etc/ssh`, `/etc/apache2`, `/etc/fail2ban`, `/etc/ufw`; syscollector, SCA, rootcheck.
+  FIM thời gian thực trên `/var/www/html`, `/etc/ssh`, `/etc/apache2`, `/etc/fail2ban`, `/etc/ufw`,
+  `/home`, `/root` (bắt cài cắm qua SSH `authorized_keys`) và `/tmp`, `/var/tmp`, `/dev/shm` (payload bị thả); syscollector, SCA, rootcheck.
   Cấu hình ở `endpoints/debian13/wazuh/ossec.conf`.
 - `endpoints/debian13/rootfs/` chứa cấu hình được copy vào image (Fail2Ban jail + action `wazuh-json`, YARA watcher, entrypoint).
 

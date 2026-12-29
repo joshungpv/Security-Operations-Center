@@ -353,7 +353,8 @@ docker compose exec wazuh.indexer curl -sk -u "admin:$PASS" -H 'Content-Type: ap
 - Services: Apache (`/var/www/html`, with an `uploads/` folder that is writable on purpose), OpenSSH (a `victim` account
   with a weak password for the simulation), rsyslog, UFW (deny incoming, only 22/80 open), Fail2Ban, the YARA watcher.
 - The agent collects `auth.log`, Apache logs, `fail2ban.log` + `fail2ban/fail2ban.json`, `suricata/eve.json`,
-  `yara/yara.json`, real-time FIM on `/var/www/html`, `/etc/ssh`, `/etc/apache2`, `/etc/fail2ban`, `/etc/ufw`, plus
+  `yara/yara.json`, real-time FIM on `/var/www/html`, `/etc/ssh`, `/etc/apache2`, `/etc/fail2ban`, `/etc/ufw`,
+  `/home`, `/root` (catches SSH `authorized_keys` persistence) and `/tmp`, `/var/tmp`, `/dev/shm` (dropped payloads), plus
   syscollector, SCA and rootcheck. Configuration is in `endpoints/debian13/wazuh/ossec.conf`.
 - `endpoints/debian13/rootfs/` holds the configuration copied into the image (Fail2Ban jails + `wazuh-json` action,
   YARA watcher, entrypoint).
