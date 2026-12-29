@@ -421,6 +421,12 @@ docker compose exec wazuh.indexer curl -sk -u "admin:$PASS" -H 'Content-Type: ap
 **moved to `/var/quarantine`** (turn this off with `YARA_QUARANTINE=false`). To add rules, edit `yara/rules.yar` and run
 `docker compose restart debian13`.
 
+Besides the literal `PHP_Webshell_Generic` rule, `PHP_Webshell_Obfuscated` catches **disguised** webshells that the literal
+rule misses: a function name built with `chr()` concatenation, a variable function called on HTTP input (`$f($_GET[...])`),
+`call_user_func` on HTTP input, `preg_replace` with the `/e` flag, nested decode-then-execute, and variable-variables. Its
+name contains `Webshell`, so a match still raises the **critical** *YARA – webshell PHP trên web server* finding. (This closes
+a gap where an attacker who merely obfuscated the payload bypassed the content rule and only triggered a low FIM alert.)
+
 ### 6.5 Fail2Ban and UFW
 
 - Jails: `sshd`, `apache-auth`, `apache-badbots`, `apache-noscript`; `maxretry=5`, `bantime=10m`, `polling` backend.
