@@ -409,6 +409,12 @@ docker compose exec wazuh.indexer curl -sk -u "admin:$PASS" -H 'Content-Type: ap
 **chuyển vào `/var/quarantine`** (tắt bằng `YARA_QUARANTINE=false`). Thêm rule: sửa `yara/rules.yar` rồi
 `docker compose restart debian13`.
 
+Ngoài rule chữ nguyên văn `PHP_Webshell_Generic`, còn có `PHP_Webshell_Obfuscated` bắt các webshell **ngụy trang** mà rule
+chữ bỏ sót: tên hàm dựng bằng cách nối `chr()`, gọi hàm qua biến với dữ liệu HTTP (`$f($_GET[...])`), `call_user_func` trên
+dữ liệu HTTP, `preg_replace` cờ `/e`, giải mã lồng rồi thực thi, và biến-biến. Tên rule có chữ `Webshell` nên khi khớp vẫn sinh
+finding **critical** *YARA – webshell PHP trên web server*. (Vá lỗ hổng: kẻ tấn công chỉ cần làm rối payload là lách được rule
+chữ, trước đây chỉ sinh cảnh báo FIM mức thấp.)
+
 ### 6.5 Fail2Ban và UFW
 
 - Jail: `sshd`, `apache-auth`, `apache-badbots`, `apache-noscript`; `maxretry=5`, `bantime=10m`, backend `polling`.
