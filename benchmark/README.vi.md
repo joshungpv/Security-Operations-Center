@@ -90,4 +90,4 @@ Cột đầu là mốc, các cột sau ghi chênh lệch (▲ tốt hơn, ▼ k�
    So **tỉ lệ** (phủ, báo nhầm, kỹ thuật nào bắt được) giữa các máy; so **RAM/độ trễ** chỉ trên cùng máy.
 6. Gộp các thay đổi thắng vào một PR và đo lại tổ hợp, vì hai thay đổi tốt riêng lẻ có thể ảnh hưởng nhau.
 
-`reference/` giữ kết quả tham chiếu đã đo trên nhánh main (kèm cấu hình máy trong file).
+`reference/` giữ kết quả tham chiếu (cấu hình máy và commit nằm trong file): `main-75670c4*` là main trước khi có FIM `/etc` và giám sát dòng lệnh, `main-with-execmon*` là main có cả hai.

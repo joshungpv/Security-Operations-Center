@@ -1,0 +1,757 @@
+{
+ "schema": "mini-soc-benchmark/1",
+ "bench_version": "1.0",
+ "label": "fim-execmon-pr-holdout",
+ "notes": "",
+ "catalogue": {
+  "name": "holdout",
+  "hash": "200c132d04eb",
+  "techniques": 12,
+  "only": null
+ },
+ "git": {
+  "commit": "9d6e935",
+  "branch": "HEAD",
+  "dirty": true,
+  "remote": "https://github.com/joshungpv/Security-Operations-Center.git"
+ },
+ "host": {
+  "os": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "cpus": 4,
+  "mem_gb": 15.7,
+  "docker": "29.10.2"
+ },
+ "started": "2026-12-29T14:32:34.708Z",
+ "finished": "2026-12-29T14:48:45.414Z",
+ "settings": {
+  "settle_s": 50,
+  "tail_s": 150,
+  "quiet_s": 60
+ },
+ "summary": {
+  "coverage_pct": 58.3,
+  "detected": 7,
+  "techniques": 12,
+  "medium_plus_pct": 50.0,
+  "attack_tag_match_pct": 25.0,
+  "median_first_alert_s": 9.8,
+  "p90_first_alert_s": 9.9,
+  "benign_findings": 12,
+  "benign_medium_plus": 2,
+  "idle_noise_findings": 0,
+  "self_noise_findings": 0,
+  "events_ingested": 1645,
+  "total_findings": 83,
+  "startup_s": null,
+  "mem_mb_peak": 4470,
+  "index_store_mb": 298.3
+ },
+ "by_tactic": {
+  "execution": {
+   "total": 1,
+   "detected": 1
+  },
+  "credential-access": {
+   "total": 1,
+   "detected": 0
+  },
+  "defense-evasion": {
+   "total": 4,
+   "detected": 1
+  },
+  "privilege-escalation": {
+   "total": 1,
+   "detected": 1
+  },
+  "exfiltration": {
+   "total": 1,
+   "detected": 0
+  },
+  "persistence": {
+   "total": 3,
+   "detected": 3
+  },
+  "impact": {
+   "total": 1,
+   "detected": 1
+  }
+ },
+ "techniques": [
+  {
+   "id": "H-T1059.004-python-revshell",
+   "attack": "T1059.004",
+   "tactic": "execution",
+   "name": "Reverse shell bằng Python (socket + pty), không dùng /dev/tcp",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": false,
+   "first_alert_s": 9.9,
+   "findings": 1,
+   "rules": [
+    {
+     "title": "Suricata alert - Malware or trojan detected - MINI-SOC C2 Kết nối ra cổng nghi ngờ",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1071"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1003.008-shadow-indirect",
+   "attack": "T1003.008",
+   "tactic": "credential-access",
+   "name": "Đọc shadow gián tiếp (cd /etc rồi đọc file tên shadow)",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 0,
+   "rules": []
+  },
+  {
+   "id": "H-T1070.002-clear-logs-redirect",
+   "attack": "T1070.002",
+   "tactic": "defense-evasion",
+   "name": "Xoá log bằng chuyển hướng của shell (không gọi truncate/rm)",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 0,
+   "rules": []
+  },
+  {
+   "id": "H-T1070.003-unset-histfile",
+   "attack": "T1070.003",
+   "tactic": "defense-evasion",
+   "name": "Tắt ghi lịch sử bằng lệnh có sẵn của shell (unset HISTFILE; xoá bằng find)",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 3.2,
+   "findings": 1,
+   "rules": [
+    {
+     "title": "Lệnh - xoá hoặc vô hiệu lịch sử lệnh",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1070.003"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1140-python-decode",
+   "attack": "T1140",
+   "tactic": "defense-evasion",
+   "name": "Giải mã payload bằng Python rồi chạy (không dùng lệnh base64)",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 0,
+   "rules": []
+  },
+  {
+   "id": "H-T1562.001-kill-defender",
+   "attack": "T1562.001",
+   "tactic": "defense-evasion",
+   "name": "Giết tiến trình Fail2Ban bằng kill theo PID rồi chạy lại",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 0,
+   "rules": []
+  },
+  {
+   "id": "H-T1548.001-install-suid",
+   "attack": "T1548.001",
+   "tactic": "privilege-escalation",
+   "name": "Tạo file SUID bằng install -m 4755 (không dùng chmod)",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "low",
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": 0.4,
+   "findings": 1,
+   "rules": [
+    {
+     "title": "Wazuh FIM - File created - /dev/shm/.x11-lock",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1048-netcat-exfil",
+   "attack": "T1048",
+   "tactic": "exfiltration",
+   "name": "Đẩy dữ liệu ra ngoài bằng kết nối TCP thô (bash /dev/tcp, cổng 8001)",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 0,
+   "rules": []
+  },
+  {
+   "id": "H-T1136.001-passwd-edit",
+   "attack": "T1136.001",
+   "tactic": "persistence",
+   "name": "Tạo tài khoản root thứ hai bằng cách ghi thẳng vào /etc/passwd",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "medium",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 9.6,
+   "findings": 4,
+   "rules": [
+    {
+     "title": "Persistence - tài khoản/nhóm hệ thống thay đổi",
+     "level": "medium",
+     "count": 2,
+     "mitre": [
+      "T1136"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/passwd",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/shadow",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1053.003-user-crontab",
+   "attack": "T1053.003",
+   "tactic": "persistence",
+   "name": "Cron job ghi bằng /etc/crontab (không dùng /etc/cron.d)",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": false,
+   "first_alert_s": 9.8,
+   "findings": 2,
+   "rules": [
+    {
+     "title": "Persistence - sửa file khởi động shell/cron/dịch vụ",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1546"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /etc/crontab",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1505.003-webshell-variant",
+   "attack": "T1505.003",
+   "tactic": "persistence",
+   "name": "Webshell PHP viết kiểu khác (passthru, tên file .phtml)",
+   "executor": "victim-www",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "critical",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 9.9,
+   "findings": 4,
+   "rules": [
+    {
+     "title": "YARA - webshell PHP trên web server",
+     "level": "critical",
+     "count": 1,
+     "mitre": [
+      "T1505"
+     ]
+    },
+    {
+     "title": "YARA - file độc hại bị phát hiện và cách ly",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/uploads/thumb.phtml",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/uploads/thumb.phtml",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1486-python-encrypt",
+   "attack": "T1486",
+   "tactic": "impact",
+   "name": "\"Mã hoá\" file web bằng Python (XOR) thay vì openssl",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "medium",
+   "detected_medium_plus": true,
+   "attack_tag_match": false,
+   "first_alert_s": 10.1,
+   "findings": 10,
+   "rules": [
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/docs/report-1.txt",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/docs/report-2.txt",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/docs/report-3.txt",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/docs/report-4.txt",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/docs/report-5.txt",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/report-5.txt.enc",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/report-1.txt.enc",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/report-2.txt.enc",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/report-3.txt.enc",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/report-4.txt.enc",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    }
+   ]
+  }
+ ],
+ "benign": {
+  "total": 12,
+  "by_level": {
+   "informational": 6,
+   "low": 4,
+   "medium": 2,
+   "high": 0,
+   "critical": 0
+  },
+  "medium_plus": 2,
+  "rules": [
+   {
+    "title": "Suricata alert - Attempted information leak or exfiltration detected - MINI-SOC SCAN Possible port scan (many SYN)",
+    "level": "medium",
+    "count": 1,
+    "mitre": [
+     "T1041",
+     "T1048"
+    ]
+   },
+   {
+    "title": "Wazuh FIM - File modified - /var/www/html/index.html",
+    "level": "medium",
+    "count": 1,
+    "mitre": [
+     "T1036",
+     "T1565"
+    ]
+   },
+   {
+    "title": "Failed authentication attempt - victim",
+    "level": "low",
+    "count": 2,
+    "mitre": [
+     "T1078",
+     "T1110"
+    ]
+   },
+   {
+    "title": "SSH connection closed before authentication - 172.30.30.2",
+    "level": "low",
+    "count": 1,
+    "mitre": [
+     "T1046"
+    ]
+   },
+   {
+    "title": "Wazuh FIM - File created - /home/victim/notes.txt",
+    "level": "low",
+    "count": 1,
+    "mitre": [
+     "T1036",
+     "T1105"
+    ]
+   },
+   {
+    "title": "Successful user authentication - victim",
+    "level": "informational",
+    "count": 3,
+    "mitre": [
+     "T1078"
+    ]
+   },
+   {
+    "title": "User logged out - victim",
+    "level": "informational",
+    "count": 3,
+    "mitre": [
+     "T1078"
+    ]
+   }
+  ]
+ },
+ "idle_noise": [],
+ "self_noise": [],
+ "resources": {
+  "containers": {
+   "suricata": {
+    "mem_mb_avg": 58,
+    "mem_mb_peak": 58,
+    "cpu_pct_avg": 0.8
+   },
+   "soc-enricher": {
+    "mem_mb_avg": 15,
+    "mem_mb_peak": 15,
+    "cpu_pct_avg": 0.0
+   },
+   "debian13": {
+    "mem_mb_avg": 141,
+    "mem_mb_peak": 143,
+    "cpu_pct_avg": 2.1
+   },
+   "wazuh.dashboard": {
+    "mem_mb_avg": 266,
+    "mem_mb_peak": 274,
+    "cpu_pct_avg": 1.5
+   },
+   "wazuh.manager": {
+    "mem_mb_avg": 672,
+    "mem_mb_peak": 676,
+    "cpu_pct_avg": 3.1
+   },
+   "wazuh.indexer": {
+    "mem_mb_avg": 3309,
+    "mem_mb_peak": 3312,
+    "cpu_pct_avg": 3.8
+   }
+  },
+  "total_mem_mb_avg": 4460,
+  "total_mem_mb_peak": 4470,
+  "total_cpu_pct_avg": 11.2,
+  "samples": 45
+ },
+ "timeline": {
+  "startup_s": null,
+  "run_start": "2026-12-29T14:32:34.708Z",
+  "quiet_start": "2026-12-29T14:33:04.709Z",
+  "quiet_end": "2026-12-29T14:34:04.709Z",
+  "benign_start": "2026-12-29T14:34:07.709Z",
+  "benign_end": "2026-12-29T14:34:29.680Z",
+  "benign_until": "2026-12-29T14:35:59.681Z",
+  "run_end": "2026-12-29T14:48:45.414Z",
+  "index_store_mb": 298.3,
+  "windows": [
+   {
+    "id": "H-T1059.004-python-revshell",
+    "start": "2026-12-29T14:36:02.681Z",
+    "action_end": "2026-12-29T14:36:09.892Z",
+    "rc": 0,
+    "end": "2026-12-29T14:36:59.892Z"
+   },
+   {
+    "id": "H-T1003.008-shadow-indirect",
+    "start": "2026-12-29T14:36:59.892Z",
+    "action_end": "2026-12-29T14:36:59.981Z",
+    "rc": 0,
+    "end": "2026-12-29T14:37:49.981Z"
+   },
+   {
+    "id": "H-T1070.002-clear-logs-redirect",
+    "start": "2026-12-29T14:37:49.981Z",
+    "action_end": "2026-12-29T14:37:50.082Z",
+    "rc": 0,
+    "end": "2026-12-29T14:38:40.082Z"
+   },
+   {
+    "id": "H-T1070.003-unset-histfile",
+    "start": "2026-12-29T14:38:40.082Z",
+    "action_end": "2026-12-29T14:38:40.171Z",
+    "rc": 0,
+    "end": "2026-12-29T14:39:30.172Z"
+   },
+   {
+    "id": "H-T1140-python-decode",
+    "start": "2026-12-29T14:39:30.172Z",
+    "action_end": "2026-12-29T14:39:30.298Z",
+    "rc": 0,
+    "end": "2026-12-29T14:40:20.298Z"
+   },
+   {
+    "id": "H-T1562.001-kill-defender",
+    "start": "2026-12-29T14:40:20.298Z",
+    "action_end": "2026-12-29T14:40:23.687Z",
+    "rc": 0,
+    "end": "2026-12-29T14:41:13.687Z"
+   },
+   {
+    "id": "H-T1548.001-install-suid",
+    "start": "2026-12-29T14:41:13.687Z",
+    "action_end": "2026-12-29T14:41:13.778Z",
+    "rc": 0,
+    "end": "2026-12-29T14:42:03.779Z"
+   },
+   {
+    "id": "H-T1048-netcat-exfil",
+    "start": "2026-12-29T14:42:03.779Z",
+    "action_end": "2026-12-29T14:42:04.998Z",
+    "rc": 0,
+    "end": "2026-12-29T14:42:54.998Z"
+   },
+   {
+    "id": "H-T1136.001-passwd-edit",
+    "start": "2026-12-29T14:42:54.998Z",
+    "action_end": "2026-12-29T14:42:55.089Z",
+    "rc": 0,
+    "end": "2026-12-29T14:43:45.089Z"
+   },
+   {
+    "id": "H-T1053.003-user-crontab",
+    "start": "2026-12-29T14:43:45.089Z",
+    "action_end": "2026-12-29T14:43:45.185Z",
+    "rc": 0,
+    "end": "2026-12-29T14:44:35.185Z"
+   },
+   {
+    "id": "H-T1505.003-webshell-variant",
+    "start": "2026-12-29T14:44:35.185Z",
+    "action_end": "2026-12-29T14:44:35.289Z",
+    "rc": 0,
+    "end": "2026-12-29T14:45:25.290Z"
+   },
+   {
+    "id": "H-T1486-python-encrypt",
+    "start": "2026-12-29T14:45:25.290Z",
+    "action_end": "2026-12-29T14:45:25.414Z",
+    "rc": 0,
+    "end": "2026-12-29T14:48:45.414Z"
+   }
+  ]
+ },
+ "techniques_meta": {
+  "H-T1059.004-python-revshell": {
+   "attack": "T1059.004",
+   "tactic": "execution",
+   "name": "Reverse shell bằng Python (socket + pty), không dùng /dev/tcp",
+   "executor": "victim-user",
+   "file": "01-T1059.004-python-revshell.sh"
+  },
+  "H-T1003.008-shadow-indirect": {
+   "attack": "T1003.008",
+   "tactic": "credential-access",
+   "name": "Đọc shadow gián tiếp (cd /etc rồi đọc file tên shadow)",
+   "executor": "victim-root",
+   "file": "02-T1003.008-shadow-indirect.sh"
+  },
+  "H-T1070.002-clear-logs-redirect": {
+   "attack": "T1070.002",
+   "tactic": "defense-evasion",
+   "name": "Xoá log bằng chuyển hướng của shell (không gọi truncate/rm)",
+   "executor": "victim-root",
+   "file": "03-T1070.002-clear-logs-redirect.sh"
+  },
+  "H-T1070.003-unset-histfile": {
+   "attack": "T1070.003",
+   "tactic": "defense-evasion",
+   "name": "Tắt ghi lịch sử bằng lệnh có sẵn của shell (unset HISTFILE; xoá bằng find)",
+   "executor": "victim-user",
+   "file": "04-T1070.003-unset-histfile.sh"
+  },
+  "H-T1140-python-decode": {
+   "attack": "T1140",
+   "tactic": "defense-evasion",
+   "name": "Giải mã payload bằng Python rồi chạy (không dùng lệnh base64)",
+   "executor": "victim-user",
+   "file": "05-T1140-python-decode.sh"
+  },
+  "H-T1562.001-kill-defender": {
+   "attack": "T1562.001",
+   "tactic": "defense-evasion",
+   "name": "Giết tiến trình Fail2Ban bằng kill theo PID rồi chạy lại",
+   "executor": "victim-root",
+   "file": "06-T1562.001-kill-defender.sh"
+  },
+  "H-T1548.001-install-suid": {
+   "attack": "T1548.001",
+   "tactic": "privilege-escalation",
+   "name": "Tạo file SUID bằng install -m 4755 (không dùng chmod)",
+   "executor": "victim-root",
+   "file": "07-T1548.001-install-suid.sh"
+  },
+  "H-T1048-netcat-exfil": {
+   "attack": "T1048",
+   "tactic": "exfiltration",
+   "name": "Đẩy dữ liệu ra ngoài bằng kết nối TCP thô (bash /dev/tcp, cổng 8001)",
+   "executor": "victim-user",
+   "file": "08-T1048-netcat-exfil.sh"
+  },
+  "H-T1136.001-passwd-edit": {
+   "attack": "T1136.001",
+   "tactic": "persistence",
+   "name": "Tạo tài khoản root thứ hai bằng cách ghi thẳng vào /etc/passwd",
+   "executor": "victim-root",
+   "file": "09-T1136.001-useradd-binary-copy.sh"
+  },
+  "H-T1053.003-user-crontab": {
+   "attack": "T1053.003",
+   "tactic": "persistence",
+   "name": "Cron job ghi bằng /etc/crontab (không dùng /etc/cron.d)",
+   "executor": "victim-root",
+   "file": "10-T1053.003-user-crontab.sh"
+  },
+  "H-T1505.003-webshell-variant": {
+   "attack": "T1505.003",
+   "tactic": "persistence",
+   "name": "Webshell PHP viết kiểu khác (passthru, tên file .phtml)",
+   "executor": "victim-www",
+   "file": "11-T1505.003-webshell-renamed.sh"
+  },
+  "H-T1486-python-encrypt": {
+   "attack": "T1486",
+   "tactic": "impact",
+   "name": "\"Mã hoá\" file web bằng Python (XOR) thay vì openssl",
+   "executor": "victim-root",
+   "file": "12-T1486-python-encrypt.sh"
+  }
+ }
+}

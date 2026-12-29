@@ -93,4 +93,4 @@ per-technique table.
    **RAM/latency** only on the same machine.
 6. Combine the winning changes into one PR and measure the combination again, since two good changes can interact.
 
-`reference/` keeps reference results measured on main (host specs are inside each file).
+`reference/` keeps reference results (host specs and commit are inside each file): `main-75670c4*` is main before the `/etc` FIM and command-line monitoring changes, `main-with-execmon*` is main with both.
