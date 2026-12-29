@@ -401,6 +401,9 @@ docker compose exec wazuh.indexer curl -sk -u "admin:$PASS" -H 'Content-Type: ap
   pin one with `SURICATA_IFACE`.
 - Local rules in `suricata/rules/local.rules` (sid 9000001+): Nmap SYN scan, port scan, Nikto/sqlmap/NSE user-agents,
   SQLi, path traversal, webshell, EICAR over HTTP, SSH connection burst.
+- Egress / exfiltration rules (sid 9000031+): `/etc/passwd` or `/etc/shadow` contents sent out over HTTP, possible DNS
+  tunnelling (over-long query labels), and outbound connections to suspect C2 ports (4444, 1337, 9001…). These watch
+  `$HOME_NET -> any` so they fire on data leaving the endpoint (MITRE T1048 / T1041).
 - Set `SURICATA_UPDATE=yes` to also download the ET Open ruleset with `suricata-update` (needs Internet access).
 - `eve.json` only keeps `alert, http, ssh, fileinfo, anomaly, drop` so Wazuh isn't flooded; Wazuh decodes it with the
   standard `suricata` integration.

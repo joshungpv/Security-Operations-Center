@@ -17,3 +17,9 @@ alert http any any -> any any (msg:"MINI-SOC MALWARE EICAR test string in HTTP";
 
 # --- Brute force SSH (nhiều kết nối mới tới cổng 22 trong thời gian ngắn) ---
 alert tcp any any -> $HOME_NET 22 (msg:"MINI-SOC BRUTEFORCE SSH connection burst"; flow:to_server; flags:S,12; threshold:type both, track by_src, count 8, seconds 30; classtype:attempted-admin; sid:9000030; rev:1;)
+
+# --- Rò rỉ dữ liệu / C2 ra ngoài (egress, sid 9000031+) ---
+alert http $HOME_NET any -> any any (msg:"MINI-SOC EXFIL Nội dung /etc/passwd gửi ra qua HTTP"; flow:established,to_server; http.request_body; content:"root|3a|x|3a|0|3a|0|3a|"; classtype:policy-violation; sid:9000031; rev:1;)
+alert http $HOME_NET any -> any any (msg:"MINI-SOC EXFIL Nội dung /etc/shadow gửi ra qua HTTP"; flow:established,to_server; http.request_body; content:"root|3a|"; content:"|3a|0|3a|99999|3a|"; distance:0; classtype:policy-violation; sid:9000032; rev:1;)
+alert dns $HOME_NET any -> any any (msg:"MINI-SOC EXFIL Nghi đào hầm DNS (nhãn truy vấn quá dài)"; dns.query; pcre:"/^[a-z0-9+\/=._-]{52,}\./i"; classtype:policy-violation; sid:9000033; rev:1;)
+alert tcp $HOME_NET any -> any [4444,4445,1337,9001,9002,5555,6666,8443] (msg:"MINI-SOC C2 Kết nối ra cổng nghi ngờ"; flow:to_server; flags:S,12; threshold:type limit, track by_src, count 1, seconds 60; classtype:trojan-activity; sid:9000034; rev:1;)
