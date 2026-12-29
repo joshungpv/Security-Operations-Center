@@ -39,6 +39,9 @@ declare -A EXPECT=(
   ["YARA: file độc hại"]="YARA - file độc hại bị phát hiện và cách ly"
   ["YARA: webshell PHP"]="YARA - webshell PHP trên web server"
   ["FIM: file mới trong web root"]="Wazuh FIM - File created"
+  ["Persistence: khóa SSH authorized_keys"]="authorized_keys bị thêm"
+  ["Rò rỉ dữ liệu /etc/passwd (egress)"]="MINI-SOC EXFIL"
+  ["Kết nối C2 cổng nghi ngờ"]="MINI-SOC C2"
 )
 fail=0
 RES=$(mktemp)
@@ -58,4 +61,20 @@ $COMPOSE exec -T debian13 ls /var/quarantine
 if docker ps --format '{{.Names}}' | grep -q '^soc-enricher$'; then
   echo "== soc-enricher (5 dòng cuối):"; docker logs soc-enricher 2>&1 | tail -5
 fi
+echo
+echo "== (thông tin) Reverse shell fileless — phát hiện tiến trình phụ thuộc thời điểm quét"
+rs=$(q 'wazuh-findings-v5-*/_count' "{\"query\":{\"bool\":{\"filter\":[{\"range\":{\"@timestamp\":{\"gte\":\"$START\"}}},{\"wildcard\":{\"wazuh.rule.title\":{\"value\":\"*Reverse shell - tiến trình*\"}}}]}}}" | sed -n 's/.*"count":\([0-9]*\).*/\1/p')
+printf '%-6s %6s   %s\n' "INFO" "${rs:-0}" "Reverse shell (watcher /proc; kết nối C2 ra cổng 4444 đã được bắt ở trên)"
+
+echo
+echo "== Phân mảnh mạng: attacker KHÔNG được chạm lõi SIEM (mục tiêu của tách mạng)"
+for hp in wazuh.indexer:9200 wazuh.manager:55000; do
+  h="${hp%:*}"; p="${hp#*:}"
+  if $COMPOSE exec -T attacker bash -c "timeout 3 bash -c 'exec 3<>/dev/tcp/$h/$p' 2>/dev/null"; then
+    printf '%-6s %6s   %s\n' "FAIL" "-" "attacker chạm được $hp"; fail=1
+  else
+    printf '%-6s %6s   %s\n' "PASS" "-" "attacker bị chặn khỏi $hp"
+  fi
+done
+
 exit $fail

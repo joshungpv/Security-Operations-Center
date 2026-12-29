@@ -251,6 +251,12 @@ The scenarios in `endpoints/attacker/attacks/` follow the kill chain:
 | 2 | `02-web-scan.sh` | SQLi, path traversal and webshell probe payloads, sqlmap UA, 60 s of Nikto | Apache Sigma: *SQL injection*, *Path traversal*, *recon tool UA*; Fail2Ban `apache-badbots` |
 | 3 | `03-malware-drop.sh` | SSH with a leaked password, drops EICAR, a PHP webshell and a reverse shell script | YARA detects + **quarantines automatically** to `/var/quarantine`; Wazuh FIM; VirusTotal hash lookup |
 | 4 | `04-ssh-bruteforce.sh` | Hydra SSH brute force | Failed SSH logins → Wazuh; **Fail2Ban bans** the attacker IP with iptables; Suricata *SSH connection burst* |
+| 5 | `05-persistence.sh` | Adds the attacker's key to `~/.ssh/authorized_keys` + drops a `/tmp` script | FIM `high` *authorized_keys added/changed* (T1098.004) |
+| 6 | `06-reverse-shell.sh` | Fileless `bash` reverse shell back to the attacker | Reverse-shell watcher `critical` (T1059); Suricata *C2 outbound to suspect port* |
+| 7 | `07-exfiltration.sh` | Sends `/etc/passwd` out over HTTP + connects to a C2 port | Suricata egress *EXFIL /etc/passwd* + *C2 port* (T1048) |
+| 8 | `08-privesc.sh` | sudo attempts, SUID enumeration, tries to edit `/etc/passwd` | Blocked (victim has no sudo / can't write `/etc`); shown as a negative control |
+
+Note: `04-ssh-bruteforce.sh` runs **last** in `run-all.sh`, because its Fail2Ban ban would otherwise block the SSH-based stages 5–8. `run-e2e.sh` also checks network segmentation (the attacker cannot reach the Wazuh core) and reports the fileless reverse-shell process catch as informational — it depends on the 10 s watcher cycle overlapping the short-lived shell, while the shell's outbound C2 connection is always caught.
 
 Run one step or all of them:
 
