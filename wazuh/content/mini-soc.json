@@ -29,7 +29,7 @@
       },
       "check": [
         {
-          "wazuh.protocol.location": "regex_match('^/var/log/(yara|fail2ban)/[a-z0-9_-]+[.]json$')"
+          "wazuh.protocol.location": "regex_match('^/var/log/(yara|fail2ban|revshell)/[a-z0-9_-]+[.]json$')"
         }
       ],
       "normalize": [
@@ -168,6 +168,79 @@
             },
             {
               "rule.name": "$_tmp_json.fail2ban.jail"
+            },
+            {
+              "host.hostname": "$_tmp_json.host"
+            },
+            {
+              "_tmp_json": "delete()"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "decoder/mini-soc-revshell/0",
+      "enabled": true,
+      "parents": [
+        "decoder/mini-soc-json/0"
+      ],
+      "metadata": {
+        "title": "Reverse shell watcher",
+        "author": "mini-soc lab",
+        "description": "Reverse shell fileless do revshell-watch.sh phát hiện.",
+        "module": "revshell",
+        "references": [],
+        "versions": [
+          "Wazuh 5.*"
+        ]
+      },
+      "check": [
+        {
+          "_tmp_json.program": "string_eq(\"revshell\")"
+        }
+      ],
+      "normalize": [
+        {
+          "map": [
+            {
+              "event.kind": "alert"
+            },
+            {
+              "event.category": "array_append(intrusion_detection)"
+            },
+            {
+              "event.category": "array_append(process)"
+            },
+            {
+              "event.type": "array_append(connection)"
+            },
+            {
+              "event.dataset": "revshell"
+            },
+            {
+              "event.action": "$_tmp_json.revshell.action"
+            },
+            {
+              "event.outcome": "success"
+            },
+            {
+              "process.pid": "$_tmp_json.revshell.pid"
+            },
+            {
+              "process.name": "$_tmp_json.revshell.process"
+            },
+            {
+              "process.command_line": "$_tmp_json.revshell.cmdline"
+            },
+            {
+              "destination.ip": "$_tmp_json.revshell.dest_ip"
+            },
+            {
+              "destination.port": "$_tmp_json.revshell.dest_port"
+            },
+            {
+              "related.ip": "array_append($destination.ip)"
             },
             {
               "host.hostname": "$_tmp_json.host"
@@ -368,6 +441,51 @@
           ],
           "name": [
             "Brute Force"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "Reverse shell - tiến trình kết nối ngược ra ngoài",
+        "author": "mini-soc lab",
+        "description": "Tiến trình thông dịch (bash, python, nc...) có stdin/stdout/stderr là socket kết nối ra ngoài - dấu hiệu reverse shell chạy trong bộ nhớ (T1059).",
+        "references": [
+          "https://attack.mitre.org/techniques/T1059/"
+        ]
+      },
+      "sigma_id": "b2d4e6f8-1a3c-4e5f-8b7a-9c0d1e2f3a40",
+      "enabled": true,
+      "status": "experimental",
+      "level": "critical",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "revshell"
+        }
+      },
+      "tags": [
+        "attack.execution",
+        "attack.t1059"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0002"
+          ],
+          "name": [
+            "Execution"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1059"
+          ],
+          "name": [
+            "Command and Scripting Interpreter"
           ]
         }
       }
