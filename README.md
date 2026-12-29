@@ -372,9 +372,14 @@ rules, so `content-init` creates a separate `wazuh-fim` custom integration and a
 | Type | Name | Purpose |
 |---|---|---|
 | Rule | Persistence – khóa SSH authorized_keys bị thêm/sửa (SSH authorized_keys added/changed) | `high`, MITRE T1098.004 |
+| Rule | Persistence – sửa file khởi động shell/cron/dịch vụ (shell/cron/service startup file changed) | `high`, MITRE T1546.004 / T1053.003 |
 
 A change to any `~/.ssh/authorized_keys` then raises a `high` finding (which also reaches `soc-enricher` → Jira)
-alongside the standard `low` "File created". Add more sensitive-path rules to the same file.
+alongside the standard `low` "File created". The second rule does the same for common persistence spots: shell startup
+files (`~/.bashrc`, `~/.bash_profile`, `~/.profile`, `~/.zshrc`…), `/etc/profile*`, cron (`/etc/cron*`), `/etc/rc.local`
+and systemd unit paths. It closes a gap where editing `~/.bashrc` only raised a `medium` "File modified". Realtime FIM on
+`/home` and `/root` catches the shell-rc edits instantly; the `/etc/*` paths are caught on the scheduled FIM scan (to watch
+user crontabs too, add `/var/spool/cron` to the `syscheck` dirs). Add more sensitive-path rules to the same file.
 
 Test a log line against the rules with logtest:
 

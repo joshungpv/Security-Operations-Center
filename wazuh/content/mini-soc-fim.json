@@ -20,25 +20,121 @@
         "title": "Persistence - khóa SSH authorized_keys bị thêm/sửa",
         "author": "mini-soc lab",
         "description": "FIM phát hiện thay đổi tại ~/.ssh/authorized_keys - dấu hiệu cài cắm duy trì bằng khóa SSH (MITRE T1098.004).",
-        "references": ["https://attack.mitre.org/techniques/T1098/004/"]
+        "references": [
+          "https://attack.mitre.org/techniques/T1098/004/"
+        ]
       },
       "sigma_id": "a1c0ffee-f1e0-4d2b-9a77-55e5f1ab0001",
       "enabled": true,
       "status": "experimental",
       "level": "high",
-      "logsource": { "product": "wazuh-fim", "service": "wazuh-fim" },
+      "logsource": {
+        "product": "wazuh-fim",
+        "service": "wazuh-fim"
+      },
       "detection": {
         "condition": "selection",
         "selection": {
           "wazuh.integration.name": "wazuh-fim",
-          "event.action": ["created", "modified", "updated"],
+          "event.action": [
+            "created",
+            "modified",
+            "updated"
+          ],
           "file.path|contains": "/.ssh/authorized_keys"
         }
       },
-      "tags": ["attack.persistence", "attack.t1098.004"],
+      "tags": [
+        "attack.persistence",
+        "attack.t1098.004"
+      ],
       "mitre": {
-        "tactic": { "id": ["TA0003"], "name": ["Persistence"] },
-        "technique": { "id": ["T1098"], "name": ["Account Manipulation"] }
+        "tactic": {
+          "id": [
+            "TA0003"
+          ],
+          "name": [
+            "Persistence"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1098"
+          ],
+          "name": [
+            "Account Manipulation"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "Persistence - sửa file khởi động shell/cron/dịch vụ",
+        "author": "mini-soc lab",
+        "description": "FIM phát hiện thay đổi tại các file cài cắm duy trì phổ biến: shell rc (~/.bashrc, ~/.profile...), /etc/profile.d, cron, rc.local, systemd unit (MITRE T1546.004/T1053.003/T1037).",
+        "references": [
+          "https://attack.mitre.org/techniques/T1546/004/",
+          "https://attack.mitre.org/techniques/T1053/003/"
+        ]
+      },
+      "sigma_id": "a1c0ffee-f1e0-4d2b-9a77-55e5f1ab0002",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "wazuh-fim",
+        "service": "wazuh-fim"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "wazuh.integration.name": "wazuh-fim",
+          "event.action": [
+            "created",
+            "modified",
+            "updated"
+          ],
+          "file.path|contains": [
+            "/.bashrc",
+            "/.bash_profile",
+            "/.bash_login",
+            "/.bash_logout",
+            "/.profile",
+            "/.zshrc",
+            "/.zprofile",
+            "/.zshenv",
+            "/etc/profile",
+            "/etc/bash.bashrc",
+            "/etc/cron",
+            "/etc/rc.local",
+            "/etc/systemd/system/",
+            "/.config/systemd/user/",
+            "/.config/autostart/"
+          ]
+        }
+      },
+      "tags": [
+        "attack.persistence",
+        "attack.t1546.004",
+        "attack.t1053.003"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0003"
+          ],
+          "name": [
+            "Persistence"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1546"
+          ],
+          "name": [
+            "Event Triggered Execution"
+          ]
+        }
       }
     }
   ]
