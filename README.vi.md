@@ -239,6 +239,12 @@ Kịch bản trong `endpoints/attacker/attacks/` đi theo kill chain:
 | 2 | `02-web-scan.sh` | Payload SQLi, path traversal, webshell probe, UA sqlmap, Nikto 60 s | Sigma apache: *SQL injection*, *Path traversal*, *recon tool UA*; Fail2Ban `apache-badbots` |
 | 3 | `03-malware-drop.sh` | SSH bằng mật khẩu bị lộ, thả EICAR, webshell PHP, reverse shell script | YARA phát hiện + **tự cách ly** vào `/var/quarantine`; Wazuh FIM; VirusTotal tra hash |
 | 4 | `04-ssh-bruteforce.sh` | Hydra brute force SSH | Log SSH thất bại → Wazuh; **Fail2Ban ban IP** attacker bằng iptables; Suricata *SSH connection burst* |
+| 5 | `05-persistence.sh` | Thêm khóa SSH của attacker vào `~/.ssh/authorized_keys` + thả script `/tmp` | FIM mức `high` *authorized_keys bị thêm/sửa* (T1098.004) |
+| 6 | `06-reverse-shell.sh` | Reverse shell `bash` fileless gọi về attacker | Watcher reverse shell `critical` (T1059); Suricata *C2 ra cổng nghi ngờ* |
+| 7 | `07-exfiltration.sh` | Gửi `/etc/passwd` ra ngoài qua HTTP + kết nối cổng C2 | Suricata egress *EXFIL /etc/passwd* + *C2 port* (T1048) |
+| 8 | `08-privesc.sh` | Thử sudo, liệt kê SUID, thử sửa `/etc/passwd` | Bị chặn (victim không có sudo / không ghi được `/etc`); là kiểm chứng ngược |
+
+Lưu ý: `04-ssh-bruteforce.sh` chạy **cuối** trong `run-all.sh`, vì nếu không Fail2Ban sẽ ban IP và chặn các bước 5–8 (đều cần SSH). `run-e2e.sh` còn kiểm tra phân mảnh mạng (attacker không chạm được lõi Wazuh) và báo việc bắt tiến trình reverse shell fileless ở mức thông tin — nó phụ thuộc chu kỳ quét 10 giây có trùng với shell sống ngắn hay không, trong khi kết nối C2 ra ngoài của shell thì luôn bị bắt.
 
 Chạy từng bước hoặc tất cả:
 
