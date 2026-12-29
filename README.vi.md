@@ -244,6 +244,7 @@ Kịch bản trong `endpoints/attacker/attacks/` đi theo kill chain:
 | 6 | `06-reverse-shell.sh` | Reverse shell `bash` fileless gọi về attacker | Watcher reverse shell `critical` (T1059); Suricata *C2 ra cổng nghi ngờ* |
 | 7 | `07-exfiltration.sh` | Gửi `/etc/passwd` ra ngoài qua HTTP + kết nối cổng C2 | Suricata egress *EXFIL /etc/passwd* + *C2 port* (T1048) |
 | 8 | `08-privesc.sh` | Thử sudo, liệt kê SUID, thử sửa `/etc/passwd` | Bị chặn (victim không có sudo / không ghi được `/etc`); là kiểm chứng ngược |
+| 9 | `09-web-exploits.sh` | Command injection (`;id`), LFI / PHP wrapper (`php://filter`), Log4Shell (`${jndi:…}`), path traversal mã hoá kép | Suricata *WEB Command injection / LFI / Log4Shell / Path traversal (mã hoá)* (T1190, T1059) |
 
 Lưu ý: `04-ssh-bruteforce.sh` chạy **cuối** trong `run-all.sh`, vì nếu không Fail2Ban sẽ ban IP và chặn các bước 5–8 (đều cần SSH). `run-e2e.sh` còn kiểm tra phân mảnh mạng (attacker không chạm được lõi Wazuh) và báo việc bắt tiến trình reverse shell fileless ở mức thông tin — nó phụ thuộc chu kỳ quét 10 giây có trùng với shell sống ngắn hay không, trong khi kết nối C2 ra ngoài của shell thì luôn bị bắt.
 
@@ -426,6 +427,10 @@ docker compose exec wazuh.indexer curl -sk -u "admin:$PASS" -H 'Content-Type: ap
 - Rule rò rỉ dữ liệu (egress, sid 9000031+): nội dung `/etc/passwd` hoặc `/etc/shadow` gửi ra qua HTTP, nghi đào hầm
   DNS (nhãn truy vấn quá dài), và kết nối ra các cổng C2 nghi ngờ (4444, 1337, 9001…). Các rule này canh `$HOME_NET -> any`
   nên nổ khi dữ liệu rời khỏi endpoint (MITRE T1048 / T1041).
+- Rule tấn công web tầng ứng dụng (sid 9000035+): command injection (ký tự shell `;` `|` `` ` `` hoặc `$()` theo sau là
+  lệnh trong URI — rule cũ chỉ bắt tên tham số kiểu `cmd=`), LFI / PHP wrapper (`php://`, `data://`, `phar://`…), tra cứu
+  Log4Shell `${jndi:…}` trong header, và path traversal mã hoá kép / overlong (`%252e%252e`, `%c0%ae`) né được rule
+  traversal giải mã một lớp (MITRE T1190, T1059).
 - `SURICATA_UPDATE=yes` để tải thêm bộ ET Open bằng `suricata-update` (cần Internet).
 - `eve.json` chỉ giữ `alert, http, ssh, fileinfo, anomaly, drop` để không làm ngập Wazuh; Wazuh decode bằng integration
   `suricata` chuẩn.

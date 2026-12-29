@@ -256,6 +256,7 @@ The scenarios in `endpoints/attacker/attacks/` follow the kill chain:
 | 6 | `06-reverse-shell.sh` | Fileless `bash` reverse shell back to the attacker | Reverse-shell watcher `critical` (T1059); Suricata *C2 outbound to suspect port* |
 | 7 | `07-exfiltration.sh` | Sends `/etc/passwd` out over HTTP + connects to a C2 port | Suricata egress *EXFIL /etc/passwd* + *C2 port* (T1048) |
 | 8 | `08-privesc.sh` | sudo attempts, SUID enumeration, tries to edit `/etc/passwd` | Blocked (victim has no sudo / can't write `/etc`); shown as a negative control |
+| 9 | `09-web-exploits.sh` | Command injection (`;id`), LFI / PHP wrapper (`php://filter`), Log4Shell (`${jndi:…}`), double-encoded path traversal | Suricata *WEB Command injection / LFI / Log4Shell / Path traversal (encoded)* (T1190, T1059) |
 
 Note: `04-ssh-bruteforce.sh` runs **last** in `run-all.sh`, because its Fail2Ban ban would otherwise block the SSH-based stages 5–8. `run-e2e.sh` also checks network segmentation (the attacker cannot reach the Wazuh core) and reports the fileless reverse-shell process catch as informational — it depends on the 10 s watcher cycle overlapping the short-lived shell, while the shell's outbound C2 connection is always caught.
 
@@ -443,6 +444,10 @@ docker compose exec wazuh.indexer curl -sk -u "admin:$PASS" -H 'Content-Type: ap
 - Egress / exfiltration rules (sid 9000031+): `/etc/passwd` or `/etc/shadow` contents sent out over HTTP, possible DNS
   tunnelling (over-long query labels), and outbound connections to suspect C2 ports (4444, 1337, 9001…). These watch
   `$HOME_NET -> any` so they fire on data leaving the endpoint (MITRE T1048 / T1041).
+- Web application-attack rules (sid 9000035+): command injection (a shell metacharacter `;` `|` `` ` `` or `$()` followed
+  by a command in the URI — the old rule only matched `cmd=` style parameter names), LFI / PHP wrappers (`php://`,
+  `data://`, `phar://`…), Log4Shell `${jndi:…}` lookups in request headers, and double-encoded / overlong path traversal
+  (`%252e%252e`, `%c0%ae`) that slips past the single-decode traversal rule (MITRE T1190, T1059).
 - Set `SURICATA_UPDATE=yes` to also download the ET Open ruleset with `suricata-update` (needs Internet access).
 - `eve.json` only keeps `alert, http, ssh, fileinfo, anomaly, drop` so Wazuh isn't flooded; Wazuh decodes it with the
   standard `suricata` integration.

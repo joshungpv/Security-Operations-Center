@@ -23,3 +23,10 @@ alert http $HOME_NET any -> any any (msg:"MINI-SOC EXFIL Nội dung /etc/passwd 
 alert http $HOME_NET any -> any any (msg:"MINI-SOC EXFIL Nội dung /etc/shadow gửi ra qua HTTP"; flow:established,to_server; http.request_body; content:"root|3a|"; content:"|3a|0|3a|99999|3a|"; distance:0; classtype:policy-violation; sid:9000032; rev:1;)
 alert dns $HOME_NET any -> any any (msg:"MINI-SOC EXFIL Nghi đào hầm DNS (nhãn truy vấn quá dài)"; dns.query; pcre:"/^[a-z0-9+\/=._-]{52,}\./i"; classtype:policy-violation; sid:9000033; rev:1;)
 alert tcp $HOME_NET any -> any [4444,4445,1337,9001,9002,5555,6666,8443] (msg:"MINI-SOC C2 Kết nối ra cổng nghi ngờ"; flow:to_server; flags:S,12; threshold:type limit, track by_src, count 1, seconds 60; classtype:trojan-activity; sid:9000034; rev:1;)
+
+
+# --- Tấn công web tầng ứng dụng (inbound, sid 9000035+) ---
+alert http any any -> $HOME_NET any (msg:"MINI-SOC WEB Command injection (ky tu shell)"; flow:established,to_server; http.uri; pcre:"/(\x3b|\x7c|\x60)\s*(id|whoami|uname|ifconfig|nc|ncat|curl|wget|bash|cat|python|perl)\b|\x24\x28\s*(id|whoami|uname|cat|nc|curl|wget)\b/i"; classtype:web-application-attack; sid:9000035; rev:1;)
+alert http any any -> $HOME_NET any (msg:"MINI-SOC WEB LFI / PHP wrapper"; flow:established,to_server; http.uri; pcre:"/(php|data|expect|phar|zip|glob):\/\//i"; classtype:web-application-attack; sid:9000036; rev:1;)
+alert http any any -> $HOME_NET any (msg:"MINI-SOC WEB Log4Shell JNDI lookup"; flow:established,to_server; http.header; content:"${jndi:"; nocase; classtype:attempted-admin; sid:9000037; rev:1;)
+alert http any any -> $HOME_NET any (msg:"MINI-SOC WEB Path traversal (ma hoa kep / overlong)"; flow:established,to_server; http.uri; pcre:"/%2e%2e(%2f|%5c)|%25(2e|2E)%25(2e|2E)|%c0%ae|%c0%af|%e0%80%ae/i"; classtype:web-application-attack; sid:9000038; rev:1;)
