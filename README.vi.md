@@ -387,13 +387,19 @@ mức cao hơn:
 |---|---|---|
 | Rule | Persistence – khóa SSH authorized_keys bị thêm/sửa | `high`, MITRE T1098.004 |
 | Rule | Persistence – sửa file khởi động shell/cron/dịch vụ | `high`, MITRE T1546.004 / T1053.003 |
+| Rule | Privilege escalation – cấu hình sudo bị sửa | `high`, MITRE T1548.003 |
+| Rule | Persistence – tài khoản/nhóm hệ thống thay đổi (`/etc/passwd`, `shadow`, `group`, `gshadow`) | `medium`, MITRE T1136.001 |
+| Rule | Defense evasion – cấu hình tường lửa UFW thay đổi | `high`, MITRE T1562.004 |
+| Rule | Defense evasion – ld.so.preload bị tạo hoặc sửa | `critical`, MITRE T1574.006 |
 
 Khi `~/.ssh/authorized_keys` thay đổi, sẽ sinh finding mức `high` (và được `soc-enricher` đẩy sang Jira) bên cạnh
 finding `low` "File created" chuẩn. Rule thứ hai làm điều tương tự cho các chỗ cài cắm phổ biến: file khởi động shell
 (`~/.bashrc`, `~/.bash_profile`, `~/.profile`, `~/.zshrc`…), `/etc/profile*`, cron (`/etc/cron*`), `/etc/rc.local` và
 đường dẫn unit systemd. Nó vá lỗ hổng: trước đây sửa `~/.bashrc` chỉ sinh finding `medium` "File modified". FIM realtime
-trên `/home` và `/root` bắt ngay các sửa đổi shell-rc; các đường dẫn `/etc/*` được bắt ở lần quét FIM định kỳ (muốn bắt cả
-crontab người dùng thì thêm `/var/spool/cron` vào mục `syscheck`). Thêm rule cho đường dẫn nhạy cảm khác vào cùng file này.
+trên `/home`, `/root`, toàn bộ `/etc` và `/var/spool/cron` làm các rule này bắn trong vài giây. `/etc` được theo dõi cả
+thư mục là có chủ ý: theo dõi từng file như `/etc/passwd` hay `/etc/crontab` mất tác dụng sau lần đầu file bị thay bằng
+file mới, điều mà `useradd`, `sed -i` và hầu hết trình soạn thảo đều làm (bộ né của benchmark cho thấy điều này).
+Thêm rule cho đường dẫn nhạy cảm khác vào cùng file này.
 
 Thử một dòng log với rule bằng logtest:
 
@@ -412,8 +418,9 @@ docker compose exec wazuh.indexer curl -sk -u "admin:$PASS" -H 'Content-Type: ap
 - Dịch vụ: Apache (`/var/www/html`, thư mục upload `uploads/` cố ý để ghi được), OpenSSH (tài khoản `victim` mật khẩu yếu
   để mô phỏng), rsyslog, UFW (deny incoming, chỉ mở 22/80), Fail2Ban, YARA watcher.
 - Agent thu thập: `auth.log`, log Apache, `fail2ban.log` + `fail2ban/fail2ban.json`, `suricata/eve.json`, `yara/yara.json`,
-  FIM thời gian thực trên `/var/www/html`, `/etc/ssh`, `/etc/apache2`, `/etc/fail2ban`, `/etc/ufw`,
-  `/home`, `/root` (bắt cài cắm qua SSH `authorized_keys`) và `/tmp`, `/var/tmp`, `/dev/shm` (payload bị thả); syscollector, SCA, rootcheck.
+  FIM thời gian thực trên `/var/www/html`, toàn bộ `/etc` (cron, systemd, sudoers, tài khoản, tường lửa), `/var/spool/cron`,
+  `/home`, `/root` (bắt cài cắm qua SSH `authorized_keys`) và `/tmp`, `/var/tmp`, `/dev/shm` (payload bị thả; bỏ qua file tạm
+  `/tmp/hc_*` của chính Wazuh agent, vốn sinh 56–153 finding giả mỗi lượt đo); syscollector, SCA, rootcheck.
   Cấu hình ở `endpoints/debian13/wazuh/ossec.conf`.
 - `endpoints/debian13/rootfs/` chứa cấu hình được copy vào image (Fail2Ban jail + action `wazuh-json`, YARA watcher, entrypoint).
 

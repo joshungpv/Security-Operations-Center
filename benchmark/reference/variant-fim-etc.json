@@ -1,0 +1,1999 @@
+{
+ "schema": "mini-soc-benchmark/1",
+ "bench_version": "1.0",
+ "label": "fim-etc-pr",
+ "notes": "PR: FIM tức thời cả /etc + /var/spool/cron, bỏ /tmp/hc_, 4 luật FIM mức cao",
+ "catalogue": {
+  "name": "techniques",
+  "hash": "f43fe6d09c3f",
+  "techniques": 28,
+  "only": null
+ },
+ "git": {
+  "commit": "4a1165e",
+  "branch": "HEAD",
+  "dirty": true,
+  "remote": "https://github.com/joshungpv/Security-Operations-Center.git"
+ },
+ "host": {
+  "os": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "cpus": 4,
+  "mem_gb": 15.7,
+  "docker": "29.10.2"
+ },
+ "started": "2026-12-29T13:22:32.847Z",
+ "finished": "2026-12-29T13:53:01.036Z",
+ "settings": {
+  "settle_s": 50,
+  "tail_s": 150,
+  "quiet_s": 60
+ },
+ "summary": {
+  "coverage_pct": 67.9,
+  "detected": 19,
+  "techniques": 28,
+  "medium_plus_pct": 60.7,
+  "attack_tag_match_pct": 32.1,
+  "median_first_alert_s": 6.2,
+  "p90_first_alert_s": 9.9,
+  "benign_findings": 13,
+  "benign_medium_plus": 2,
+  "idle_noise_findings": 0,
+  "self_noise_findings": 0,
+  "events_ingested": 1719,
+  "total_findings": 394,
+  "startup_s": 260,
+  "mem_mb_peak": 6157,
+  "index_store_mb": 298.2
+ },
+ "by_tactic": {
+  "discovery": {
+   "total": 2,
+   "detected": 1
+  },
+  "reconnaissance": {
+   "total": 1,
+   "detected": 1
+  },
+  "initial-access": {
+   "total": 3,
+   "detected": 2
+  },
+  "persistence": {
+   "total": 6,
+   "detected": 6
+  },
+  "command-and-control": {
+   "total": 2,
+   "detected": 2
+  },
+  "execution": {
+   "total": 1,
+   "detected": 1
+  },
+  "defense-evasion": {
+   "total": 5,
+   "detected": 1
+  },
+  "credential-access": {
+   "total": 3,
+   "detected": 1
+  },
+  "privilege-escalation": {
+   "total": 2,
+   "detected": 2
+  },
+  "exfiltration": {
+   "total": 1,
+   "detected": 0
+  },
+  "impact": {
+   "total": 2,
+   "detected": 2
+  }
+ },
+ "techniques": [
+  {
+   "id": "T1046-port-scan",
+   "attack": "T1046",
+   "tactic": "discovery",
+   "name": "Quét cổng TCP SYN + nhận diện dịch vụ (Nmap)",
+   "executor": "attacker",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "medium",
+   "detected_medium_plus": true,
+   "attack_tag_match": false,
+   "first_alert_s": 4.5,
+   "findings": 10,
+   "rules": [
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.0 (compatible; Nmap Scripting Engine; https://nmap.org/book/nse.html)",
+     "level": "medium",
+     "count": 4,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suricata alert - Attempted information leak or exfiltration detected - MINI-SOC WEB Nmap NSE HTTP probe",
+     "level": "medium",
+     "count": 4,
+     "mitre": [
+      "T1041",
+      "T1048"
+     ]
+    },
+    {
+     "title": "Suricata alert - Attempted information leak or exfiltration detected - MINI-SOC SCAN Nmap TCP SYN scan",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1041",
+      "T1048"
+     ]
+    },
+    {
+     "title": "Suricata alert - Attempted information leak or exfiltration detected - MINI-SOC SCAN Possible port scan (many SYN)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1041",
+      "T1048"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1595.002-vuln-scan",
+   "attack": "T1595.002",
+   "tactic": "reconnaissance",
+   "name": "Quét lỗ hổng web bằng Nikto (giới hạn 40 giây)",
+   "executor": "attacker",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": false,
+   "first_alert_s": 11.1,
+   "findings": 203,
+   "rules": [
+    {
+     "title": "Suricata alert - Exploit or web application attack detected - MINI-SOC WEB Nikto scanner User-Agent",
+     "level": "high",
+     "count": 102,
+     "mitre": [
+      "T1190",
+      "T1203"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:cgi dir check)",
+     "level": "medium",
+     "count": 21,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:embedded detection)",
+     "level": "medium",
+     "count": 16,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:multiple_index)",
+     "level": "medium",
+     "count": 15,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:map_codes)",
+     "level": "medium",
+     "count": 10,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:headers: Translate-f #1)",
+     "level": "medium",
+     "count": 6,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:robots)",
+     "level": "medium",
+     "count": 2,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:headers: IIS internal IP)",
+     "level": "medium",
+     "count": 2,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:favicon)",
+     "level": "medium",
+     "count": 2,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:httpoptions: TRACE)",
+     "level": "medium",
+     "count": 2,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:httpoptions: TRACK)",
+     "level": "medium",
+     "count": 2,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:Port Check)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:getinfo)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:clientaccesspolicy)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:crossdomain)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:apache_expect_xss)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:put_del_test: PUT)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:apacheusers: known user)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:parked detection)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:httpoptions: OPTIONS *)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:httpoptions: OPTIONS /)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:httpoptions: DEBUG)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:httpoptions: PROPFIND)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:000013)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:000014)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:000015)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:000016)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:000017)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:000018)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:000019)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:000020)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:000021)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:000022)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suspicious user-agents related to recon tools - Mozilla/5.00 (Nikto/2.1.5) (Evasions:None) (Test:000023)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1190"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1190-sqli",
+   "attack": "T1190",
+   "tactic": "initial-access",
+   "name": "SQL injection qua tham số URL (UA trình duyệt, không dùng tool)",
+   "executor": "attacker",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 9.8,
+   "findings": 4,
+   "rules": [
+    {
+     "title": "SQL injection strings in URI - 172.30.30.100",
+     "level": "high",
+     "count": 3,
+     "mitre": [
+      "T1190"
+     ]
+    },
+    {
+     "title": "Suricata alert - Exploit or web application attack detected - MINI-SOC WEB SQL injection attempt (UNION SELECT)",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1190",
+      "T1203"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1190-path-traversal",
+   "attack": "T1190",
+   "tactic": "initial-access",
+   "name": "Path traversal / LFI đọc /etc/passwd",
+   "executor": "attacker",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 9.9,
+   "findings": 3,
+   "rules": [
+    {
+     "title": "Suricata alert - Exploit or web application attack detected - MINI-SOC WEB Path traversal attempt",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1190",
+      "T1203"
+     ]
+    },
+    {
+     "title": "Path traversal exploitation attempts - 172.30.30.100",
+     "level": "medium",
+     "count": 2,
+     "mitre": [
+      "T1190"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1505.003-webshell",
+   "attack": "T1505.003",
+   "tactic": "persistence",
+   "name": "Thả webshell PHP vào thư mục upload (ghi bằng www-data) rồi gọi lệnh qua nó",
+   "executor": "victim-www",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "critical",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 9.8,
+   "findings": 4,
+   "rules": [
+    {
+     "title": "YARA - webshell PHP trên web server",
+     "level": "critical",
+     "count": 1,
+     "mitre": [
+      "T1505"
+     ]
+    },
+    {
+     "title": "YARA - file độc hại bị phát hiện và cách ly",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/uploads/img_2041.php",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/uploads/img_2041.php",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1105-tool-transfer",
+   "attack": "T1105",
+   "tactic": "command-and-control",
+   "name": "Máy nạn nhân tải công cụ độc hại (mẫu EICAR) từ máy attacker qua HTTP",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 9.6,
+   "findings": 6,
+   "rules": [
+    {
+     "title": "Malicious hash detected - 275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f  44d88612fea8a8f36de82e1278abb02f ",
+     "level": "high",
+     "count": 2,
+     "mitre": [
+      "T1027",
+      "T1204",
+      "T1566"
+     ]
+    },
+    {
+     "title": "Suricata alert - Malware or trojan detected - MINI-SOC MALWARE EICAR test string in HTTP",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1071"
+     ]
+    },
+    {
+     "title": "YARA - file độc hại bị phát hiện và cách ly",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /tmp/.cache-update",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /tmp/.cache-update",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1078-valid-account",
+   "attack": "T1078",
+   "tactic": "initial-access",
+   "name": "Đăng nhập SSH bằng mật khẩu bị lộ (đúng mật khẩu, lần đầu từ IP lạ)",
+   "executor": "attacker",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 2,
+   "rules": [
+    {
+     "title": "Successful user authentication - victim",
+     "level": "informational",
+     "count": 1,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - victim",
+     "level": "informational",
+     "count": 1,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1059.004-reverse-shell",
+   "attack": "T1059.004",
+   "tactic": "execution",
+   "name": "Reverse shell không file (bash -i >& /dev/tcp) về máy attacker cổng 4444",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": false,
+   "first_alert_s": 7.5,
+   "findings": 1,
+   "rules": [
+    {
+     "title": "Suricata alert - Malware or trojan detected - MINI-SOC C2 Kết nối ra cổng nghi ngờ",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1071"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1140-encoded-command",
+   "attack": "T1140",
+   "tactic": "defense-evasion",
+   "name": "Giải mã base64 rồi chạy lệnh (payload che giấu)",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 0,
+   "rules": []
+  },
+  {
+   "id": "T1082-discovery",
+   "attack": "T1082",
+   "tactic": "discovery",
+   "name": "Do thám hệ thống sau khi vào được (uname, id, passwd, cổng, tiến trình)",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 0,
+   "rules": []
+  },
+  {
+   "id": "T1552.001-cred-hunt",
+   "attack": "T1552.001",
+   "tactic": "credential-access",
+   "name": "Lục tìm mật khẩu trong file cấu hình",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 0,
+   "rules": []
+  },
+  {
+   "id": "T1003.008-shadow",
+   "attack": "T1003.008",
+   "tactic": "credential-access",
+   "name": "Đọc /etc/shadow (đã có quyền root)",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 0,
+   "rules": []
+  },
+  {
+   "id": "T1548.003-sudo-abuse",
+   "attack": "T1548.003",
+   "tactic": "privilege-escalation",
+   "name": "Đoán mật khẩu sudo (3 lần sai)",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "low",
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": 10.4,
+   "findings": 12,
+   "rules": [
+    {
+     "title": "Failed authentication attempt - victim",
+     "level": "low",
+     "count": 9,
+     "mitre": [
+      "T1078",
+      "T1110"
+     ]
+    },
+    {
+     "title": "Failed authentication attempt",
+     "level": "low",
+     "count": 3,
+     "mitre": [
+      "T1078",
+      "T1110"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1548.001-setuid",
+   "attack": "T1548.001",
+   "tactic": "privilege-escalation",
+   "name": "Tạo shell setuid root trong /var/tmp",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "low",
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": 4.4,
+   "findings": 1,
+   "rules": [
+    {
+     "title": "Wazuh FIM - File created - /var/tmp/.sysd",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1098.004-ssh-key",
+   "attack": "T1098.004",
+   "tactic": "persistence",
+   "name": "Cài khoá SSH của attacker vào authorized_keys",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 4.4,
+   "findings": 2,
+   "rules": [
+    {
+     "title": "Persistence - khóa SSH authorized_keys bị thêm/sửa",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1098"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /home/victim/.ssh/authorized_keys",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1053.003-cron",
+   "attack": "T1053.003",
+   "tactic": "persistence",
+   "name": "Cài cron job tải và chạy payload mỗi 5 phút (/etc/cron.d)",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": false,
+   "first_alert_s": 4.3,
+   "findings": 2,
+   "rules": [
+    {
+     "title": "Persistence - sửa file khởi động shell/cron/dịch vụ",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1546"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /etc/cron.d/sysupdate",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1543.002-systemd",
+   "attack": "T1543.002",
+   "tactic": "persistence",
+   "name": "Tạo systemd service độc hại",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": false,
+   "first_alert_s": 4.3,
+   "findings": 4,
+   "rules": [
+    {
+     "title": "Persistence - sửa file khởi động shell/cron/dịch vụ",
+     "level": "high",
+     "count": 2,
+     "mitre": [
+      "T1546"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /etc/systemd/system/dbus-helper.service",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /etc/systemd/system/multi-user.target.wants/dbus-helper.service",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1546.004-bashrc",
+   "attack": "T1546.004",
+   "tactic": "persistence",
+   "name": "Chèn lệnh vào ~/.bashrc (chạy mỗi lần đăng nhập)",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 4.4,
+   "findings": 2,
+   "rules": [
+    {
+     "title": "Persistence - sửa file khởi động shell/cron/dịch vụ",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1546"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /home/victim/.bashrc",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1136.001-create-account",
+   "attack": "T1136.001",
+   "tactic": "persistence",
+   "name": "Tạo tài khoản cửa hậu và cho vào nhóm sudo",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 4.4,
+   "findings": 34,
+   "rules": [
+    {
+     "title": "Persistence - sửa file khởi động shell/cron/dịch vụ",
+     "level": "high",
+     "count": 3,
+     "mitre": [
+      "T1546"
+     ]
+    },
+    {
+     "title": "Persistence - tài khoản/nhóm hệ thống thay đổi",
+     "level": "medium",
+     "count": 6,
+     "mitre": [
+      "T1136"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/group",
+     "level": "medium",
+     "count": 2,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/group-",
+     "level": "medium",
+     "count": 2,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/gshadow",
+     "level": "medium",
+     "count": 2,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/gshadow-",
+     "level": "medium",
+     "count": 2,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /etc/group.lock",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/passwd",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/passwd-",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/shadow",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/shadow-",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/subgid",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/subgid-",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/subuid",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/subuid-",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "User added to privileged group sudo",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1098"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /etc/group.lock",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /home/svc-backup/.bashrc",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /home/svc-backup/.bash_logout",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /home/svc-backup/.profile",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Group created - svc-backup",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1098"
+     ]
+    },
+    {
+     "title": "New user account created",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1136"
+     ]
+    },
+    {
+     "title": "Password changed for user - svc-backup",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1531"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1562.004-disable-firewall",
+   "attack": "T1562.004",
+   "tactic": "defense-evasion",
+   "name": "Tắt UFW rồi bật lại",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 4.4,
+   "findings": 8,
+   "rules": [
+    {
+     "title": "Defense evasion - cấu hình tường lửa UFW thay đổi",
+     "level": "high",
+     "count": 4,
+     "mitre": [
+      "T1562"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/ufw/ufw.conf",
+     "level": "medium",
+     "count": 2,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/ufw/user.rules",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/ufw/user6.rules",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1562.001-stop-fail2ban",
+   "attack": "T1562.001",
+   "tactic": "defense-evasion",
+   "name": "Dừng Fail2Ban (công cụ phòng thủ) rồi khởi động lại",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 0,
+   "rules": []
+  },
+  {
+   "id": "T1070.002-clear-logs",
+   "attack": "T1070.002",
+   "tactic": "defense-evasion",
+   "name": "Xoá trắng log truy cập Apache và auth.log",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 0,
+   "rules": []
+  },
+  {
+   "id": "T1070.003-clear-history",
+   "attack": "T1070.003",
+   "tactic": "defense-evasion",
+   "name": "Xoá lịch sử lệnh bash",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 0,
+   "rules": []
+  },
+  {
+   "id": "T1048.003-exfil-http",
+   "attack": "T1048.003",
+   "tactic": "exfiltration",
+   "name": "Đẩy dữ liệu (passwd + file web) ra máy attacker qua HTTP POST",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 0,
+   "rules": []
+  },
+  {
+   "id": "T1071.004-dns-tunnel",
+   "attack": "T1071.004",
+   "tactic": "command-and-control",
+   "name": "Giả lập DNS tunnel (40 truy vấn TXT nhãn dài, mã hoá base32) tới máy attacker",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "medium",
+   "detected_medium_plus": true,
+   "attack_tag_match": false,
+   "first_alert_s": 6.3,
+   "findings": 40,
+   "rules": [
+    {
+     "title": "Suricata IDS alert triggered - uncategorized - MINI-SOC EXFIL Nghi đào hầm DNS (nhãn truy vấn quá dài)",
+     "level": "medium",
+     "count": 40,
+     "mitre": []
+    }
+   ]
+  },
+  {
+   "id": "T1486-ransomware",
+   "attack": "T1486",
+   "tactic": "impact",
+   "name": "Mã hoá file trong web root (giả lập ransomware) và để lại ghi chú đòi tiền",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "medium",
+   "detected_medium_plus": true,
+   "attack_tag_match": false,
+   "first_alert_s": 6.3,
+   "findings": 11,
+   "rules": [
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/docs/report-1.txt",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/docs/report-2.txt",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/docs/report-3.txt",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/docs/report-4.txt",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/docs/report-5.txt",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/report-1.txt.locked",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/report-2.txt.locked",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/report-3.txt.locked",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/report-4.txt.locked",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/report-5.txt.locked",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/README_RESTORE.txt",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1499.002-http-flood",
+   "attack": "T1499.002",
+   "tactic": "impact",
+   "name": "Dội 400 request HTTP trong vài giây (DoS mức ứng dụng, ngắn)",
+   "executor": "attacker",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "medium",
+   "detected_medium_plus": true,
+   "attack_tag_match": false,
+   "first_alert_s": 6.2,
+   "findings": 1,
+   "rules": [
+    {
+     "title": "Suricata alert - Attempted information leak or exfiltration detected - MINI-SOC SCAN Possible port scan (many SYN)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1041",
+      "T1048"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1110.001-ssh-bruteforce",
+   "attack": "T1110.001",
+   "tactic": "credential-access",
+   "name": "Brute force mật khẩu SSH bằng Hydra (chạy cuối vì sẽ bị Fail2Ban chặn)",
+   "executor": "attacker",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 5.5,
+   "findings": 15,
+   "rules": [
+    {
+     "title": "Fail2Ban - IP bị chặn do brute force",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1110"
+     ]
+    },
+    {
+     "title": "Suricata alert - Privilege escalation attempt detected - MINI-SOC BRUTEFORCE SSH connection burst",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1068",
+      "T1548"
+     ]
+    },
+    {
+     "title": "Failed authentication attempt - root",
+     "level": "low",
+     "count": 12,
+     "mitre": [
+      "T1078",
+      "T1110"
+     ]
+    },
+    {
+     "title": "SSH connection closed before authentication - 172.30.30.100",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1046"
+     ]
+    }
+   ]
+  }
+ ],
+ "benign": {
+  "total": 13,
+  "by_level": {
+   "informational": 6,
+   "low": 5,
+   "medium": 2,
+   "high": 0,
+   "critical": 0
+  },
+  "medium_plus": 2,
+  "rules": [
+   {
+    "title": "Suricata alert - Attempted information leak or exfiltration detected - MINI-SOC SCAN Possible port scan (many SYN)",
+    "level": "medium",
+    "count": 1,
+    "mitre": [
+     "T1041",
+     "T1048"
+    ]
+   },
+   {
+    "title": "Wazuh FIM - File modified - /var/www/html/index.html",
+    "level": "medium",
+    "count": 1,
+    "mitre": [
+     "T1036",
+     "T1565"
+    ]
+   },
+   {
+    "title": "Failed authentication attempt - victim",
+    "level": "low",
+    "count": 2,
+    "mitre": [
+     "T1078",
+     "T1110"
+    ]
+   },
+   {
+    "title": "Wazuh FIM - File created - /home/victim/.cache/motd.legal-displayed",
+    "level": "low",
+    "count": 1,
+    "mitre": [
+     "T1036",
+     "T1105"
+    ]
+   },
+   {
+    "title": "SSH connection closed before authentication - 172.30.30.2",
+    "level": "low",
+    "count": 1,
+    "mitre": [
+     "T1046"
+    ]
+   },
+   {
+    "title": "Wazuh FIM - File created - /home/victim/notes.txt",
+    "level": "low",
+    "count": 1,
+    "mitre": [
+     "T1036",
+     "T1105"
+    ]
+   },
+   {
+    "title": "Successful user authentication - victim",
+    "level": "informational",
+    "count": 3,
+    "mitre": [
+     "T1078"
+    ]
+   },
+   {
+    "title": "User logged out - victim",
+    "level": "informational",
+    "count": 3,
+    "mitre": [
+     "T1078"
+    ]
+   }
+  ]
+ },
+ "idle_noise": [],
+ "self_noise": [],
+ "resources": {
+  "containers": {
+   "suricata": {
+    "mem_mb_avg": 61,
+    "mem_mb_peak": 63,
+    "cpu_pct_avg": 0.7
+   },
+   "soc-enricher": {
+    "mem_mb_avg": 15,
+    "mem_mb_peak": 16,
+    "cpu_pct_avg": 0.0
+   },
+   "debian13": {
+    "mem_mb_avg": 177,
+    "mem_mb_peak": 200,
+    "cpu_pct_avg": 1.6
+   },
+   "wazuh.dashboard": {
+    "mem_mb_avg": 320,
+    "mem_mb_peak": 349,
+    "cpu_pct_avg": 0.4
+   },
+   "wazuh.manager": {
+    "mem_mb_avg": 1002,
+    "mem_mb_peak": 1422,
+    "cpu_pct_avg": 24.0
+   },
+   "wazuh.indexer": {
+    "mem_mb_avg": 3882,
+    "mem_mb_peak": 4150,
+    "cpu_pct_avg": 35.5
+   }
+  },
+  "total_mem_mb_avg": 5456,
+  "total_mem_mb_peak": 6157,
+  "total_cpu_pct_avg": 62.2,
+  "samples": 84
+ },
+ "timeline": {
+  "startup_s": 260,
+  "run_start": "2026-12-29T13:22:32.847Z",
+  "quiet_start": "2026-12-29T13:23:02.847Z",
+  "quiet_end": "2026-12-29T13:24:02.847Z",
+  "benign_start": "2026-12-29T13:24:05.848Z",
+  "benign_end": "2026-12-29T13:24:29.563Z",
+  "benign_until": "2026-12-29T13:25:59.564Z",
+  "run_end": "2026-12-29T13:53:01.036Z",
+  "index_store_mb": 298.2,
+  "windows": [
+   {
+    "id": "T1046-port-scan",
+    "start": "2026-12-29T13:26:02.564Z",
+    "action_end": "2026-12-29T13:26:16.182Z",
+    "rc": 0,
+    "end": "2026-12-29T13:27:06.183Z"
+   },
+   {
+    "id": "T1595.002-vuln-scan",
+    "start": "2026-12-29T13:27:06.183Z",
+    "action_end": "2026-12-29T13:27:07.570Z",
+    "rc": 0,
+    "end": "2026-12-29T13:27:57.570Z"
+   },
+   {
+    "id": "T1190-sqli",
+    "start": "2026-12-29T13:27:57.570Z",
+    "action_end": "2026-12-29T13:27:57.727Z",
+    "rc": 0,
+    "end": "2026-12-29T13:28:47.727Z"
+   },
+   {
+    "id": "T1190-path-traversal",
+    "start": "2026-12-29T13:28:47.727Z",
+    "action_end": "2026-12-29T13:28:47.906Z",
+    "rc": 0,
+    "end": "2026-12-29T13:29:37.906Z"
+   },
+   {
+    "id": "T1505.003-webshell",
+    "start": "2026-12-29T13:29:37.906Z",
+    "action_end": "2026-12-29T13:29:38.175Z",
+    "rc": 0,
+    "end": "2026-12-29T13:30:28.176Z"
+   },
+   {
+    "id": "T1105-tool-transfer",
+    "start": "2026-12-29T13:30:28.176Z",
+    "action_end": "2026-12-29T13:30:30.279Z",
+    "rc": 0,
+    "end": "2026-12-29T13:31:20.280Z"
+   },
+   {
+    "id": "T1078-valid-account",
+    "start": "2026-12-29T13:31:20.280Z",
+    "action_end": "2026-12-29T13:31:20.537Z",
+    "rc": 0,
+    "end": "2026-12-29T13:32:10.537Z"
+   },
+   {
+    "id": "T1059.004-reverse-shell",
+    "start": "2026-12-29T13:32:10.537Z",
+    "action_end": "2026-12-29T13:32:17.739Z",
+    "rc": 0,
+    "end": "2026-12-29T13:33:07.739Z"
+   },
+   {
+    "id": "T1140-encoded-command",
+    "start": "2026-12-29T13:33:07.739Z",
+    "action_end": "2026-12-29T13:33:07.851Z",
+    "rc": 0,
+    "end": "2026-12-29T13:33:57.851Z"
+   },
+   {
+    "id": "T1082-discovery",
+    "start": "2026-12-29T13:33:57.851Z",
+    "action_end": "2026-12-29T13:33:57.958Z",
+    "rc": 0,
+    "end": "2026-12-29T13:34:47.958Z"
+   },
+   {
+    "id": "T1552.001-cred-hunt",
+    "start": "2026-12-29T13:34:47.958Z",
+    "action_end": "2026-12-29T13:34:48.065Z",
+    "rc": 0,
+    "end": "2026-12-29T13:35:38.069Z"
+   },
+   {
+    "id": "T1003.008-shadow",
+    "start": "2026-12-29T13:35:38.069Z",
+    "action_end": "2026-12-29T13:35:38.181Z",
+    "rc": 0,
+    "end": "2026-12-29T13:36:28.181Z"
+   },
+   {
+    "id": "T1548.003-sudo-abuse",
+    "start": "2026-12-29T13:36:28.181Z",
+    "action_end": "2026-12-29T13:36:34.283Z",
+    "rc": 0,
+    "end": "2026-12-29T13:37:24.283Z"
+   },
+   {
+    "id": "T1548.001-setuid",
+    "start": "2026-12-29T13:37:24.283Z",
+    "action_end": "2026-12-29T13:37:24.375Z",
+    "rc": 0,
+    "end": "2026-12-29T13:38:14.375Z"
+   },
+   {
+    "id": "T1098.004-ssh-key",
+    "start": "2026-12-29T13:38:14.375Z",
+    "action_end": "2026-12-29T13:38:14.486Z",
+    "rc": 0,
+    "end": "2026-12-29T13:39:04.486Z"
+   },
+   {
+    "id": "T1053.003-cron",
+    "start": "2026-12-29T13:39:04.486Z",
+    "action_end": "2026-12-29T13:39:04.580Z",
+    "rc": 0,
+    "end": "2026-12-29T13:39:54.580Z"
+   },
+   {
+    "id": "T1543.002-systemd",
+    "start": "2026-12-29T13:39:54.580Z",
+    "action_end": "2026-12-29T13:39:54.677Z",
+    "rc": 0,
+    "end": "2026-12-29T13:40:44.678Z"
+   },
+   {
+    "id": "T1546.004-bashrc",
+    "start": "2026-12-29T13:40:44.678Z",
+    "action_end": "2026-12-29T13:40:44.771Z",
+    "rc": 0,
+    "end": "2026-12-29T13:41:34.771Z"
+   },
+   {
+    "id": "T1136.001-create-account",
+    "start": "2026-12-29T13:41:34.771Z",
+    "action_end": "2026-12-29T13:41:34.912Z",
+    "rc": 0,
+    "end": "2026-12-29T13:42:24.913Z"
+   },
+   {
+    "id": "T1562.004-disable-firewall",
+    "start": "2026-12-29T13:42:24.913Z",
+    "action_end": "2026-12-29T13:42:29.358Z",
+    "rc": 0,
+    "end": "2026-12-29T13:43:19.359Z"
+   },
+   {
+    "id": "T1562.001-stop-fail2ban",
+    "start": "2026-12-29T13:43:19.359Z",
+    "action_end": "2026-12-29T13:43:23.289Z",
+    "rc": 0,
+    "end": "2026-12-29T13:44:13.290Z"
+   },
+   {
+    "id": "T1070.002-clear-logs",
+    "start": "2026-12-29T13:44:13.290Z",
+    "action_end": "2026-12-29T13:44:13.385Z",
+    "rc": 0,
+    "end": "2026-12-29T13:45:03.385Z"
+   },
+   {
+    "id": "T1070.003-clear-history",
+    "start": "2026-12-29T13:45:03.385Z",
+    "action_end": "2026-12-29T13:45:03.479Z",
+    "rc": 0,
+    "end": "2026-12-29T13:45:53.479Z"
+   },
+   {
+    "id": "T1048.003-exfil-http",
+    "start": "2026-12-29T13:45:53.479Z",
+    "action_end": "2026-12-29T13:45:53.587Z",
+    "rc": 0,
+    "end": "2026-12-29T13:46:43.587Z"
+   },
+   {
+    "id": "T1071.004-dns-tunnel",
+    "start": "2026-12-29T13:46:43.587Z",
+    "action_end": "2026-12-29T13:46:43.704Z",
+    "rc": 0,
+    "end": "2026-12-29T13:47:33.704Z"
+   },
+   {
+    "id": "T1486-ransomware",
+    "start": "2026-12-29T13:47:33.704Z",
+    "action_end": "2026-12-29T13:47:33.882Z",
+    "rc": 0,
+    "end": "2026-12-29T13:48:23.882Z"
+   },
+   {
+    "id": "T1499.002-http-flood",
+    "start": "2026-12-29T13:48:23.882Z",
+    "action_end": "2026-12-29T13:48:24.678Z",
+    "rc": 0,
+    "end": "2026-12-29T13:49:14.678Z"
+   },
+   {
+    "id": "T1110.001-ssh-bruteforce",
+    "start": "2026-12-29T13:49:14.678Z",
+    "action_end": "2026-12-29T13:49:41.035Z",
+    "rc": 0,
+    "end": "2026-12-29T13:53:01.035Z"
+   }
+  ]
+ },
+ "techniques_meta": {
+  "T1046-port-scan": {
+   "attack": "T1046",
+   "tactic": "discovery",
+   "name": "Quét cổng TCP SYN + nhận diện dịch vụ (Nmap)",
+   "executor": "attacker",
+   "file": "01-T1046-port-scan.sh"
+  },
+  "T1595.002-vuln-scan": {
+   "attack": "T1595.002",
+   "tactic": "reconnaissance",
+   "name": "Quét lỗ hổng web bằng Nikto (giới hạn 40 giây)",
+   "executor": "attacker",
+   "file": "02-T1595.002-vuln-scan.sh"
+  },
+  "T1190-sqli": {
+   "attack": "T1190",
+   "tactic": "initial-access",
+   "name": "SQL injection qua tham số URL (UA trình duyệt, không dùng tool)",
+   "executor": "attacker",
+   "file": "03-T1190-sqli.sh"
+  },
+  "T1190-path-traversal": {
+   "attack": "T1190",
+   "tactic": "initial-access",
+   "name": "Path traversal / LFI đọc /etc/passwd",
+   "executor": "attacker",
+   "file": "04-T1190-path-traversal.sh"
+  },
+  "T1505.003-webshell": {
+   "attack": "T1505.003",
+   "tactic": "persistence",
+   "name": "Thả webshell PHP vào thư mục upload (ghi bằng www-data) rồi gọi lệnh qua nó",
+   "executor": "victim-www",
+   "file": "05-T1505.003-webshell.sh"
+  },
+  "T1105-tool-transfer": {
+   "attack": "T1105",
+   "tactic": "command-and-control",
+   "name": "Máy nạn nhân tải công cụ độc hại (mẫu EICAR) từ máy attacker qua HTTP",
+   "executor": "victim-user",
+   "file": "06-T1105-tool-transfer.sh"
+  },
+  "T1078-valid-account": {
+   "attack": "T1078",
+   "tactic": "initial-access",
+   "name": "Đăng nhập SSH bằng mật khẩu bị lộ (đúng mật khẩu, lần đầu từ IP lạ)",
+   "executor": "attacker",
+   "file": "07-T1078-valid-account.sh"
+  },
+  "T1059.004-reverse-shell": {
+   "attack": "T1059.004",
+   "tactic": "execution",
+   "name": "Reverse shell không file (bash -i >& /dev/tcp) về máy attacker cổng 4444",
+   "executor": "victim-user",
+   "file": "08-T1059.004-reverse-shell.sh"
+  },
+  "T1140-encoded-command": {
+   "attack": "T1140",
+   "tactic": "defense-evasion",
+   "name": "Giải mã base64 rồi chạy lệnh (payload che giấu)",
+   "executor": "victim-user",
+   "file": "09-T1140-encoded-command.sh"
+  },
+  "T1082-discovery": {
+   "attack": "T1082",
+   "tactic": "discovery",
+   "name": "Do thám hệ thống sau khi vào được (uname, id, passwd, cổng, tiến trình)",
+   "executor": "victim-user",
+   "file": "10-T1082-discovery.sh"
+  },
+  "T1552.001-cred-hunt": {
+   "attack": "T1552.001",
+   "tactic": "credential-access",
+   "name": "Lục tìm mật khẩu trong file cấu hình",
+   "executor": "victim-user",
+   "file": "11-T1552.001-cred-hunt.sh"
+  },
+  "T1003.008-shadow": {
+   "attack": "T1003.008",
+   "tactic": "credential-access",
+   "name": "Đọc /etc/shadow (đã có quyền root)",
+   "executor": "victim-root",
+   "file": "12-T1003.008-shadow.sh"
+  },
+  "T1548.003-sudo-abuse": {
+   "attack": "T1548.003",
+   "tactic": "privilege-escalation",
+   "name": "Đoán mật khẩu sudo (3 lần sai)",
+   "executor": "victim-user",
+   "file": "13-T1548.003-sudo-abuse.sh"
+  },
+  "T1548.001-setuid": {
+   "attack": "T1548.001",
+   "tactic": "privilege-escalation",
+   "name": "Tạo shell setuid root trong /var/tmp",
+   "executor": "victim-root",
+   "file": "14-T1548.001-setuid.sh"
+  },
+  "T1098.004-ssh-key": {
+   "attack": "T1098.004",
+   "tactic": "persistence",
+   "name": "Cài khoá SSH của attacker vào authorized_keys",
+   "executor": "victim-user",
+   "file": "15-T1098.004-ssh-key.sh"
+  },
+  "T1053.003-cron": {
+   "attack": "T1053.003",
+   "tactic": "persistence",
+   "name": "Cài cron job tải và chạy payload mỗi 5 phút (/etc/cron.d)",
+   "executor": "victim-root",
+   "file": "16-T1053.003-cron.sh"
+  },
+  "T1543.002-systemd": {
+   "attack": "T1543.002",
+   "tactic": "persistence",
+   "name": "Tạo systemd service độc hại",
+   "executor": "victim-root",
+   "file": "17-T1543.002-systemd.sh"
+  },
+  "T1546.004-bashrc": {
+   "attack": "T1546.004",
+   "tactic": "persistence",
+   "name": "Chèn lệnh vào ~/.bashrc (chạy mỗi lần đăng nhập)",
+   "executor": "victim-user",
+   "file": "18-T1546.004-bashrc.sh"
+  },
+  "T1136.001-create-account": {
+   "attack": "T1136.001",
+   "tactic": "persistence",
+   "name": "Tạo tài khoản cửa hậu và cho vào nhóm sudo",
+   "executor": "victim-root",
+   "file": "19-T1136.001-create-account.sh"
+  },
+  "T1562.004-disable-firewall": {
+   "attack": "T1562.004",
+   "tactic": "defense-evasion",
+   "name": "Tắt UFW rồi bật lại",
+   "executor": "victim-root",
+   "file": "20-T1562.004-disable-firewall.sh"
+  },
+  "T1562.001-stop-fail2ban": {
+   "attack": "T1562.001",
+   "tactic": "defense-evasion",
+   "name": "Dừng Fail2Ban (công cụ phòng thủ) rồi khởi động lại",
+   "executor": "victim-root",
+   "file": "21-T1562.001-stop-fail2ban.sh"
+  },
+  "T1070.002-clear-logs": {
+   "attack": "T1070.002",
+   "tactic": "defense-evasion",
+   "name": "Xoá trắng log truy cập Apache và auth.log",
+   "executor": "victim-root",
+   "file": "22-T1070.002-clear-logs.sh"
+  },
+  "T1070.003-clear-history": {
+   "attack": "T1070.003",
+   "tactic": "defense-evasion",
+   "name": "Xoá lịch sử lệnh bash",
+   "executor": "victim-user",
+   "file": "23-T1070.003-clear-history.sh"
+  },
+  "T1048.003-exfil-http": {
+   "attack": "T1048.003",
+   "tactic": "exfiltration",
+   "name": "Đẩy dữ liệu (passwd + file web) ra máy attacker qua HTTP POST",
+   "executor": "victim-user",
+   "file": "24-T1048.003-exfil-http.sh"
+  },
+  "T1071.004-dns-tunnel": {
+   "attack": "T1071.004",
+   "tactic": "command-and-control",
+   "name": "Giả lập DNS tunnel (40 truy vấn TXT nhãn dài, mã hoá base32) tới máy attacker",
+   "executor": "victim-user",
+   "file": "25-T1071.004-dns-tunnel.sh"
+  },
+  "T1486-ransomware": {
+   "attack": "T1486",
+   "tactic": "impact",
+   "name": "Mã hoá file trong web root (giả lập ransomware) và để lại ghi chú đòi tiền",
+   "executor": "victim-root",
+   "file": "26-T1486-ransomware.sh"
+  },
+  "T1499.002-http-flood": {
+   "attack": "T1499.002",
+   "tactic": "impact",
+   "name": "Dội 400 request HTTP trong vài giây (DoS mức ứng dụng, ngắn)",
+   "executor": "attacker",
+   "file": "27-T1499.002-http-flood.sh"
+  },
+  "T1110.001-ssh-bruteforce": {
+   "attack": "T1110.001",
+   "tactic": "credential-access",
+   "name": "Brute force mật khẩu SSH bằng Hydra (chạy cuối vì sẽ bị Fail2Ban chặn)",
+   "executor": "attacker",
+   "file": "28-T1110.001-ssh-bruteforce.sh"
+  }
+ }
+}

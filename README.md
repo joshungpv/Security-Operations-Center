@@ -402,13 +402,19 @@ rules, so `content-init` creates a separate `wazuh-fim` custom integration and a
 |---|---|---|
 | Rule | Persistence – khóa SSH authorized_keys bị thêm/sửa (SSH authorized_keys added/changed) | `high`, MITRE T1098.004 |
 | Rule | Persistence – sửa file khởi động shell/cron/dịch vụ (shell/cron/service startup file changed) | `high`, MITRE T1546.004 / T1053.003 |
+| Rule | Privilege escalation – cấu hình sudo bị sửa (sudoers changed) | `high`, MITRE T1548.003 |
+| Rule | Persistence – tài khoản/nhóm hệ thống thay đổi (`/etc/passwd`, `shadow`, `group`, `gshadow` changed) | `medium`, MITRE T1136.001 |
+| Rule | Defense evasion – cấu hình tường lửa UFW thay đổi (UFW config changed) | `high`, MITRE T1562.004 |
+| Rule | Defense evasion – ld.so.preload bị tạo hoặc sửa (`/etc/ld.so.preload` created/changed) | `critical`, MITRE T1574.006 |
 
 A change to any `~/.ssh/authorized_keys` then raises a `high` finding (which also reaches `soc-enricher` → Jira)
 alongside the standard `low` "File created". The second rule does the same for common persistence spots: shell startup
 files (`~/.bashrc`, `~/.bash_profile`, `~/.profile`, `~/.zshrc`…), `/etc/profile*`, cron (`/etc/cron*`), `/etc/rc.local`
 and systemd unit paths. It closes a gap where editing `~/.bashrc` only raised a `medium` "File modified". Realtime FIM on
-`/home` and `/root` catches the shell-rc edits instantly; the `/etc/*` paths are caught on the scheduled FIM scan (to watch
-user crontabs too, add `/var/spool/cron` to the `syscheck` dirs). Add more sensitive-path rules to the same file.
+`/home`, `/root`, the whole of `/etc` and `/var/spool/cron` makes all of these fire within seconds. `/etc` is watched as a
+directory on purpose: watching single files such as `/etc/passwd` or `/etc/crontab` stops working after the first time the
+file is replaced by a new one, which `useradd`, `sed -i` and most editors do (the benchmark's evasion set showed this).
+Add more sensitive-path rules to the same file.
 
 Test a log line against the rules with logtest:
 
@@ -427,8 +433,9 @@ docker compose exec wazuh.indexer curl -sk -u "admin:$PASS" -H 'Content-Type: ap
 - Services: Apache (`/var/www/html`, with an `uploads/` folder that is writable on purpose), OpenSSH (a `victim` account
   with a weak password for the simulation), rsyslog, UFW (deny incoming, only 22/80 open), Fail2Ban, the YARA watcher.
 - The agent collects `auth.log`, Apache logs, `fail2ban.log` + `fail2ban/fail2ban.json`, `suricata/eve.json`,
-  `yara/yara.json`, real-time FIM on `/var/www/html`, `/etc/ssh`, `/etc/apache2`, `/etc/fail2ban`, `/etc/ufw`,
-  `/home`, `/root` (catches SSH `authorized_keys` persistence) and `/tmp`, `/var/tmp`, `/dev/shm` (dropped payloads), plus
+  `yara/yara.json`, real-time FIM on `/var/www/html`, the whole of `/etc` (cron, systemd, sudoers, accounts, firewall),
+  `/var/spool/cron`, `/home`, `/root` (catches SSH `authorized_keys` persistence) and `/tmp`, `/var/tmp`, `/dev/shm`
+  (dropped payloads; the Wazuh agent's own `/tmp/hc_*` temp files are ignored, they caused 56–153 false findings per run), plus
   syscollector, SCA and rootcheck. Configuration is in `endpoints/debian13/wazuh/ossec.conf`.
 - `endpoints/debian13/rootfs/` holds the configuration copied into the image (Fail2Ban jails + `wazuh-json` action,
   YARA watcher, entrypoint).
