@@ -384,6 +384,9 @@ docker compose exec wazuh.indexer curl -sk -u "admin:$PASS" -H 'Content-Type: ap
   nên bắt được lưu lượng tấn công dù vào card nào; ép một card bằng `SURICATA_IFACE`.
 - Rule cục bộ `suricata/rules/local.rules` (sid 9000001+): Nmap SYN scan, port scan, Nikto/sqlmap/NSE UA, SQLi, path
   traversal, webshell, EICAR qua HTTP, SSH connection burst.
+- Rule rò rỉ dữ liệu (egress, sid 9000031+): nội dung `/etc/passwd` hoặc `/etc/shadow` gửi ra qua HTTP, nghi đào hầm
+  DNS (nhãn truy vấn quá dài), và kết nối ra các cổng C2 nghi ngờ (4444, 1337, 9001…). Các rule này canh `$HOME_NET -> any`
+  nên nổ khi dữ liệu rời khỏi endpoint (MITRE T1048 / T1041).
 - `SURICATA_UPDATE=yes` để tải thêm bộ ET Open bằng `suricata-update` (cần Internet).
 - `eve.json` chỉ giữ `alert, http, ssh, fileinfo, anomaly, drop` để không làm ngập Wazuh; Wazuh decode bằng integration
   `suricata` chuẩn.
