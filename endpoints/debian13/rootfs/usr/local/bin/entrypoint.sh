@@ -27,6 +27,9 @@ fail2ban-client -x start >/dev/null && log "fail2ban chạy"
 # 5) YARA watcher (quét file mới trong thư mục upload/tmp)
 /usr/local/bin/yara-watch.sh >> /var/log/yara/watcher.log 2>&1 &
 
+# 5b) Reverse shell watcher (quét /proc tìm reverse shell fileless)
+/usr/local/bin/revshell-watch.sh >> /var/log/revshell/watcher.log 2>&1 &
+
 # 6) Wazuh agent: chờ token đăng ký do service "enroll" tạo
 if [ ! -s /var/ossec/etc/client.keys ] && [ -z "${WAZUH_ENROLLMENT_TOKEN:-}" ]; then
   TOKEN_FILE="${WAZUH_TOKEN_FILE:-/enroll/token}"

@@ -25,14 +25,14 @@ RUN groupadd -r wazuh && useradd -r -g wazuh -d /var/ossec -s /usr/sbin/nologin 
 COPY rootfs/ /
 COPY wazuh/ossec.conf /wazuh-config-mount/etc/ossec.conf
 RUN chmod +x /usr/local/bin/*.sh \
- && mkdir -p /var/run/sshd /var/log/yara /var/log/suricata /var/log/fail2ban /var/quarantine /var/www/html/uploads \
+ && mkdir -p /var/run/sshd /var/log/yara /var/log/revshell /var/log/suricata /var/log/fail2ban /var/quarantine /var/www/html/uploads \
  && chown www-data:www-data /var/www/html/uploads && chmod 1777 /var/www/html/uploads \
  # Tài khoản yếu cố ý để mô phỏng brute force (CHỈ dùng trong lab)
  && useradd -m -s /bin/bash victim && echo 'victim:Summer2026!' | chpasswd \
  && sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config \
  && sed -i 's/^#\?LogLevel.*/LogLevel VERBOSE/' /etc/ssh/sshd_config \
  && sed -i 's/^module(load="imklog"/#module(load="imklog"/' /etc/rsyslog.conf \
- && touch /var/log/auth.log /var/log/fail2ban.log /var/log/yara/yara.json /var/log/fail2ban/fail2ban.json
+ && touch /var/log/auth.log /var/log/fail2ban.log /var/log/yara/yara.json /var/log/revshell/revshell.json /var/log/fail2ban/fail2ban.json
 
 EXPOSE 22 80
 HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=5 \
