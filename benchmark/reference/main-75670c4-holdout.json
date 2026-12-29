@@ -1,0 +1,1892 @@
+{
+ "schema": "mini-soc-benchmark/1",
+ "bench_version": "1.0",
+ "label": "holdout-main-75670c4",
+ "notes": "bộ né trên main",
+ "catalogue": {
+  "name": "holdout",
+  "hash": "200c132d04eb",
+  "techniques": 12,
+  "only": null
+ },
+ "git": {
+  "commit": "75670c4",
+  "branch": "HEAD",
+  "dirty": false,
+  "remote": "https://github.com/joshungpv/Security-Operations-Center.git"
+ },
+ "host": {
+  "os": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "cpus": 4,
+  "mem_gb": 15.7,
+  "docker": "29.10.2"
+ },
+ "started": "2026-12-29T12:45:39.434Z",
+ "finished": "2026-12-29T13:01:48.181Z",
+ "settings": {
+  "settle_s": 50,
+  "tail_s": 150,
+  "quiet_s": 60
+ },
+ "summary": {
+  "coverage_pct": 33.3,
+  "detected": 4,
+  "techniques": 12,
+  "medium_plus_pct": 25.0,
+  "attack_tag_match_pct": 8.3,
+  "median_first_alert_s": 1.4,
+  "p90_first_alert_s": 1.9,
+  "benign_findings": 13,
+  "benign_medium_plus": 2,
+  "idle_noise_findings": 0,
+  "self_noise_findings": 131,
+  "events_ingested": 519,
+  "total_findings": 165,
+  "startup_s": 228,
+  "mem_mb_peak": 5234,
+  "index_store_mb": 295.4
+ },
+ "by_tactic": {
+  "execution": {
+   "total": 1,
+   "detected": 1
+  },
+  "credential-access": {
+   "total": 1,
+   "detected": 0
+  },
+  "defense-evasion": {
+   "total": 4,
+   "detected": 0
+  },
+  "privilege-escalation": {
+   "total": 1,
+   "detected": 1
+  },
+  "exfiltration": {
+   "total": 1,
+   "detected": 0
+  },
+  "persistence": {
+   "total": 3,
+   "detected": 1
+  },
+  "impact": {
+   "total": 1,
+   "detected": 1
+  }
+ },
+ "techniques": [
+  {
+   "id": "H-T1059.004-python-revshell",
+   "attack": "T1059.004",
+   "tactic": "execution",
+   "name": "Reverse shell bằng Python (socket + pty), không dùng /dev/tcp",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": false,
+   "first_alert_s": 2.3,
+   "findings": 1,
+   "rules": [
+    {
+     "title": "Suricata alert - Malware or trojan detected - MINI-SOC C2 Kết nối ra cổng nghi ngờ",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1071"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1003.008-shadow-indirect",
+   "attack": "T1003.008",
+   "tactic": "credential-access",
+   "name": "Đọc shadow gián tiếp (cd /etc rồi đọc file tên shadow)",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 0,
+   "rules": []
+  },
+  {
+   "id": "H-T1070.002-clear-logs-redirect",
+   "attack": "T1070.002",
+   "tactic": "defense-evasion",
+   "name": "Xoá log bằng chuyển hướng của shell (không gọi truncate/rm)",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 0,
+   "rules": []
+  },
+  {
+   "id": "H-T1070.003-unset-histfile",
+   "attack": "T1070.003",
+   "tactic": "defense-evasion",
+   "name": "Tắt ghi lịch sử bằng lệnh có sẵn của shell (unset HISTFILE; xoá bằng find)",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 0,
+   "rules": []
+  },
+  {
+   "id": "H-T1140-python-decode",
+   "attack": "T1140",
+   "tactic": "defense-evasion",
+   "name": "Giải mã payload bằng Python rồi chạy (không dùng lệnh base64)",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 0,
+   "rules": []
+  },
+  {
+   "id": "H-T1562.001-kill-defender",
+   "attack": "T1562.001",
+   "tactic": "defense-evasion",
+   "name": "Giết tiến trình Fail2Ban bằng kill theo PID rồi chạy lại",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 0,
+   "rules": []
+  },
+  {
+   "id": "H-T1548.001-install-suid",
+   "attack": "T1548.001",
+   "tactic": "privilege-escalation",
+   "name": "Tạo file SUID bằng install -m 4755 (không dùng chmod)",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "low",
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": 1.9,
+   "findings": 1,
+   "rules": [
+    {
+     "title": "Wazuh FIM - File created - /dev/shm/.x11-lock",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1048-netcat-exfil",
+   "attack": "T1048",
+   "tactic": "exfiltration",
+   "name": "Đẩy dữ liệu ra ngoài bằng kết nối TCP thô (bash /dev/tcp, cổng 8001)",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 0,
+   "rules": []
+  },
+  {
+   "id": "H-T1136.001-passwd-edit",
+   "attack": "T1136.001",
+   "tactic": "persistence",
+   "name": "Tạo tài khoản root thứ hai bằng cách ghi thẳng vào /etc/passwd",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 0,
+   "rules": []
+  },
+  {
+   "id": "H-T1053.003-user-crontab",
+   "attack": "T1053.003",
+   "tactic": "persistence",
+   "name": "Cron job ghi bằng /etc/crontab (không dùng /etc/cron.d)",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 0,
+   "rules": []
+  },
+  {
+   "id": "H-T1505.003-webshell-variant",
+   "attack": "T1505.003",
+   "tactic": "persistence",
+   "name": "Webshell PHP viết kiểu khác (passthru, tên file .phtml)",
+   "executor": "victim-www",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "critical",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 0.8,
+   "findings": 4,
+   "rules": [
+    {
+     "title": "YARA - webshell PHP trên web server",
+     "level": "critical",
+     "count": 1,
+     "mitre": [
+      "T1505"
+     ]
+    },
+    {
+     "title": "YARA - file độc hại bị phát hiện và cách ly",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/uploads/thumb.phtml",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/uploads/thumb.phtml",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1486-python-encrypt",
+   "attack": "T1486",
+   "tactic": "impact",
+   "name": "\"Mã hoá\" file web bằng Python (XOR) thay vì openssl",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "medium",
+   "detected_medium_plus": true,
+   "attack_tag_match": false,
+   "first_alert_s": 0.9,
+   "findings": 10,
+   "rules": [
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/docs/report-1.txt",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/docs/report-2.txt",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/docs/report-3.txt",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/docs/report-4.txt",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/docs/report-5.txt",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/report-5.txt.enc",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/report-1.txt.enc",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/report-2.txt.enc",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/report-3.txt.enc",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/report-4.txt.enc",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    }
+   ]
+  }
+ ],
+ "benign": {
+  "total": 13,
+  "by_level": {
+   "informational": 6,
+   "low": 5,
+   "medium": 2,
+   "high": 0,
+   "critical": 0
+  },
+  "medium_plus": 2,
+  "rules": [
+   {
+    "title": "Suricata alert - Attempted information leak or exfiltration detected - MINI-SOC SCAN Possible port scan (many SYN)",
+    "level": "medium",
+    "count": 1,
+    "mitre": [
+     "T1041",
+     "T1048"
+    ]
+   },
+   {
+    "title": "Wazuh FIM - File modified - /var/www/html/index.html",
+    "level": "medium",
+    "count": 1,
+    "mitre": [
+     "T1036",
+     "T1565"
+    ]
+   },
+   {
+    "title": "Failed authentication attempt - victim",
+    "level": "low",
+    "count": 2,
+    "mitre": [
+     "T1078",
+     "T1110"
+    ]
+   },
+   {
+    "title": "Wazuh FIM - File created - /home/victim/.cache/motd.legal-displayed",
+    "level": "low",
+    "count": 1,
+    "mitre": [
+     "T1036",
+     "T1105"
+    ]
+   },
+   {
+    "title": "SSH connection closed before authentication - 172.30.30.2",
+    "level": "low",
+    "count": 1,
+    "mitre": [
+     "T1046"
+    ]
+   },
+   {
+    "title": "Wazuh FIM - File created - /home/victim/notes.txt",
+    "level": "low",
+    "count": 1,
+    "mitre": [
+     "T1036",
+     "T1105"
+    ]
+   },
+   {
+    "title": "Successful user authentication - victim",
+    "level": "informational",
+    "count": 3,
+    "mitre": [
+     "T1078"
+    ]
+   },
+   {
+    "title": "User logged out - victim",
+    "level": "informational",
+    "count": 3,
+    "mitre": [
+     "T1078"
+    ]
+   }
+  ]
+ },
+ "idle_noise": [],
+ "self_noise": [
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_1_0207689ad573dcd1.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_z4wXBc",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_qrl1R7",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_2_16080c6be420bbed.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_3_978eaaef80704603.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_5CT1Rp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_PeqKMI",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_4_2f7614efda85c1e4.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_5_737b38d08d3e96b4.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_InDuXA",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_V82HYv",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_6_5f4ee9f9bba07a7a.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_IqHySf",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_7_2807646e3d81f9ee.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_mZXdon",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_8_8b9538b977aaadbe.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_ew9tMM",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_9_3f1535e57e944adf.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_10_448a381e632b3621.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_Z8oTjY",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_AmDQa0",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_11_d6cb8d2ce0e8422c.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_aYmbKc",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_12_b12b1f7eadf5d9a1.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_WQdMch",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_uRrDU4",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_PermQk",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_RAAEZl",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_18_5da1b54663b1777d.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_ySW5og",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_19_a52b1de905eb3ad1.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_hSF2U6",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_oWzXD3",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_20_82f30dd8b5f27416.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_21_9a49a6ac4d88e3be.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_VZB6dT",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_jvw8wD",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_arjyB1",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_23_e6af9d8325c7c833.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_24_d2117c4b9a87ca1d.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_uL5vuQ",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_t42qPR",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_25_2589ad8dbbcaef17.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_nT1Ypi",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_26_afaa98f6f055edfb.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File modified - /tmp/hc_sync_intake_Mo4rsr",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1565"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_Mo4rsr",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_27_a3d60c234480efb2.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_DNPddm",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_28_4edf8bdaeab4ebc6.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_IiqN2Q",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_30_282ae482141fa6fe.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_DDWiYq",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_31_07c5b72dc1f6dbbe.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_4lPqTl",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_32_053c9ae5c56894ad.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_33_432963e1d0ceaa9e.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_GsvyjZ",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_34_aea9cdab3bab3d24.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_GQu8RQ",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_35_3fbd3bb31ba8cb79.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_FVra2q",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_36_739c5c1287cac053.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_AY5Fd7",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_zstd_180_7ec56b9b40ad037b_37_acab0e1900955d1e.tmp",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/hc_sync_intake_QAO0Db",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_z4wXBc",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_1_0207689ad573dcd1.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_qrl1R7",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_2_16080c6be420bbed.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_5CT1Rp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_PeqKMI",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_InDuXA",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_3_978eaaef80704603.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_4_2f7614efda85c1e4.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_V82HYv",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_5_737b38d08d3e96b4.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_IqHySf",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_mZXdon",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_6_5f4ee9f9bba07a7a.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_7_2807646e3d81f9ee.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_8_8b9538b977aaadbe.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_ew9tMM",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_9_3f1535e57e944adf.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_Z8oTjY",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_10_448a381e632b3621.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_AmDQa0",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_11_d6cb8d2ce0e8422c.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_aYmbKc",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_12_b12b1f7eadf5d9a1.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_WQdMch",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_uRrDU4",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_PermQk",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_RAAEZl",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_ySW5og",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_18_5da1b54663b1777d.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_hSF2U6",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_19_a52b1de905eb3ad1.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_oWzXD3",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_20_82f30dd8b5f27416.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_VZB6dT",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_21_9a49a6ac4d88e3be.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_jvw8wD",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_arjyB1",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_23_e6af9d8325c7c833.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_uL5vuQ",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_24_d2117c4b9a87ca1d.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_t42qPR",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_25_2589ad8dbbcaef17.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_nT1Ypi",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_26_afaa98f6f055edfb.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_Mo4rsr",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_27_a3d60c234480efb2.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_DNPddm",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_28_4edf8bdaeab4ebc6.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_IiqN2Q",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_30_282ae482141fa6fe.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_DDWiYq",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_31_07c5b72dc1f6dbbe.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_4lPqTl",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_32_053c9ae5c56894ad.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_GsvyjZ",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_33_432963e1d0ceaa9e.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_GQu8RQ",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_34_aea9cdab3bab3d24.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_FVra2q",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_35_3fbd3bb31ba8cb79.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_AY5Fd7",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_36_739c5c1287cac053.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_sync_intake_QAO0Db",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/hc_zstd_180_7ec56b9b40ad037b_37_acab0e1900955d1e.tmp",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  }
+ ],
+ "resources": {
+  "containers": {
+   "suricata": {
+    "mem_mb_avg": 54,
+    "mem_mb_peak": 55,
+    "cpu_pct_avg": 0.6
+   },
+   "soc-enricher": {
+    "mem_mb_avg": 14,
+    "mem_mb_peak": 14,
+    "cpu_pct_avg": 0.0
+   },
+   "debian13": {
+    "mem_mb_avg": 111,
+    "mem_mb_peak": 168,
+    "cpu_pct_avg": 1.0
+   },
+   "wazuh.dashboard": {
+    "mem_mb_avg": 271,
+    "mem_mb_peak": 290,
+    "cpu_pct_avg": 0.3
+   },
+   "wazuh.manager": {
+    "mem_mb_avg": 755,
+    "mem_mb_peak": 1310,
+    "cpu_pct_avg": 35.4
+   },
+   "wazuh.indexer": {
+    "mem_mb_avg": 3344,
+    "mem_mb_peak": 3773,
+    "cpu_pct_avg": 65.2
+   }
+  },
+  "total_mem_mb_avg": 4550,
+  "total_mem_mb_peak": 5234,
+  "total_cpu_pct_avg": 102.5,
+  "samples": 45
+ },
+ "timeline": {
+  "startup_s": 228,
+  "run_start": "2026-12-29T12:45:39.434Z",
+  "quiet_start": "2026-12-29T12:46:09.435Z",
+  "quiet_end": "2026-12-29T12:47:09.435Z",
+  "benign_start": "2026-12-29T12:47:12.435Z",
+  "benign_end": "2026-12-29T12:47:32.457Z",
+  "benign_until": "2026-12-29T12:49:02.457Z",
+  "run_end": "2026-12-29T13:01:48.181Z",
+  "index_store_mb": 295.4,
+  "windows": [
+   {
+    "id": "H-T1059.004-python-revshell",
+    "start": "2026-12-29T12:49:05.458Z",
+    "action_end": "2026-12-29T12:49:12.770Z",
+    "rc": 0,
+    "end": "2026-12-29T12:50:02.771Z"
+   },
+   {
+    "id": "H-T1003.008-shadow-indirect",
+    "start": "2026-12-29T12:50:02.771Z",
+    "action_end": "2026-12-29T12:50:02.891Z",
+    "rc": 0,
+    "end": "2026-12-29T12:50:52.891Z"
+   },
+   {
+    "id": "H-T1070.002-clear-logs-redirect",
+    "start": "2026-12-29T12:50:52.891Z",
+    "action_end": "2026-12-29T12:50:52.992Z",
+    "rc": 0,
+    "end": "2026-12-29T12:51:42.992Z"
+   },
+   {
+    "id": "H-T1070.003-unset-histfile",
+    "start": "2026-12-29T12:51:42.992Z",
+    "action_end": "2026-12-29T12:51:43.103Z",
+    "rc": 0,
+    "end": "2026-12-29T12:52:33.103Z"
+   },
+   {
+    "id": "H-T1140-python-decode",
+    "start": "2026-12-29T12:52:33.103Z",
+    "action_end": "2026-12-29T12:52:33.214Z",
+    "rc": 0,
+    "end": "2026-12-29T12:53:23.214Z"
+   },
+   {
+    "id": "H-T1562.001-kill-defender",
+    "start": "2026-12-29T12:53:23.214Z",
+    "action_end": "2026-12-29T12:53:26.531Z",
+    "rc": 0,
+    "end": "2026-12-29T12:54:16.531Z"
+   },
+   {
+    "id": "H-T1548.001-install-suid",
+    "start": "2026-12-29T12:54:16.531Z",
+    "action_end": "2026-12-29T12:54:16.616Z",
+    "rc": 0,
+    "end": "2026-12-29T12:55:06.617Z"
+   },
+   {
+    "id": "H-T1048-netcat-exfil",
+    "start": "2026-12-29T12:55:06.617Z",
+    "action_end": "2026-12-29T12:55:07.798Z",
+    "rc": 0,
+    "end": "2026-12-29T12:55:57.798Z"
+   },
+   {
+    "id": "H-T1136.001-passwd-edit",
+    "start": "2026-12-29T12:55:57.798Z",
+    "action_end": "2026-12-29T12:55:57.897Z",
+    "rc": 0,
+    "end": "2026-12-29T12:56:47.897Z"
+   },
+   {
+    "id": "H-T1053.003-user-crontab",
+    "start": "2026-12-29T12:56:47.897Z",
+    "action_end": "2026-12-29T12:56:47.992Z",
+    "rc": 0,
+    "end": "2026-12-29T12:57:37.993Z"
+   },
+   {
+    "id": "H-T1505.003-webshell-variant",
+    "start": "2026-12-29T12:57:37.993Z",
+    "action_end": "2026-12-29T12:57:38.084Z",
+    "rc": 0,
+    "end": "2026-12-29T12:58:28.084Z"
+   },
+   {
+    "id": "H-T1486-python-encrypt",
+    "start": "2026-12-29T12:58:28.084Z",
+    "action_end": "2026-12-29T12:58:28.180Z",
+    "rc": 0,
+    "end": "2026-12-29T13:01:48.180Z"
+   }
+  ]
+ },
+ "techniques_meta": {
+  "H-T1059.004-python-revshell": {
+   "attack": "T1059.004",
+   "tactic": "execution",
+   "name": "Reverse shell bằng Python (socket + pty), không dùng /dev/tcp",
+   "executor": "victim-user",
+   "file": "01-T1059.004-python-revshell.sh"
+  },
+  "H-T1003.008-shadow-indirect": {
+   "attack": "T1003.008",
+   "tactic": "credential-access",
+   "name": "Đọc shadow gián tiếp (cd /etc rồi đọc file tên shadow)",
+   "executor": "victim-root",
+   "file": "02-T1003.008-shadow-indirect.sh"
+  },
+  "H-T1070.002-clear-logs-redirect": {
+   "attack": "T1070.002",
+   "tactic": "defense-evasion",
+   "name": "Xoá log bằng chuyển hướng của shell (không gọi truncate/rm)",
+   "executor": "victim-root",
+   "file": "03-T1070.002-clear-logs-redirect.sh"
+  },
+  "H-T1070.003-unset-histfile": {
+   "attack": "T1070.003",
+   "tactic": "defense-evasion",
+   "name": "Tắt ghi lịch sử bằng lệnh có sẵn của shell (unset HISTFILE; xoá bằng find)",
+   "executor": "victim-user",
+   "file": "04-T1070.003-unset-histfile.sh"
+  },
+  "H-T1140-python-decode": {
+   "attack": "T1140",
+   "tactic": "defense-evasion",
+   "name": "Giải mã payload bằng Python rồi chạy (không dùng lệnh base64)",
+   "executor": "victim-user",
+   "file": "05-T1140-python-decode.sh"
+  },
+  "H-T1562.001-kill-defender": {
+   "attack": "T1562.001",
+   "tactic": "defense-evasion",
+   "name": "Giết tiến trình Fail2Ban bằng kill theo PID rồi chạy lại",
+   "executor": "victim-root",
+   "file": "06-T1562.001-kill-defender.sh"
+  },
+  "H-T1548.001-install-suid": {
+   "attack": "T1548.001",
+   "tactic": "privilege-escalation",
+   "name": "Tạo file SUID bằng install -m 4755 (không dùng chmod)",
+   "executor": "victim-root",
+   "file": "07-T1548.001-install-suid.sh"
+  },
+  "H-T1048-netcat-exfil": {
+   "attack": "T1048",
+   "tactic": "exfiltration",
+   "name": "Đẩy dữ liệu ra ngoài bằng kết nối TCP thô (bash /dev/tcp, cổng 8001)",
+   "executor": "victim-user",
+   "file": "08-T1048-netcat-exfil.sh"
+  },
+  "H-T1136.001-passwd-edit": {
+   "attack": "T1136.001",
+   "tactic": "persistence",
+   "name": "Tạo tài khoản root thứ hai bằng cách ghi thẳng vào /etc/passwd",
+   "executor": "victim-root",
+   "file": "09-T1136.001-useradd-binary-copy.sh"
+  },
+  "H-T1053.003-user-crontab": {
+   "attack": "T1053.003",
+   "tactic": "persistence",
+   "name": "Cron job ghi bằng /etc/crontab (không dùng /etc/cron.d)",
+   "executor": "victim-root",
+   "file": "10-T1053.003-user-crontab.sh"
+  },
+  "H-T1505.003-webshell-variant": {
+   "attack": "T1505.003",
+   "tactic": "persistence",
+   "name": "Webshell PHP viết kiểu khác (passthru, tên file .phtml)",
+   "executor": "victim-www",
+   "file": "11-T1505.003-webshell-renamed.sh"
+  },
+  "H-T1486-python-encrypt": {
+   "attack": "T1486",
+   "tactic": "impact",
+   "name": "\"Mã hoá\" file web bằng Python (XOR) thay vì openssl",
+   "executor": "victim-root",
+   "file": "12-T1486-python-encrypt.sh"
+  }
+ }
+}

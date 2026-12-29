@@ -175,6 +175,7 @@ Bản lab không dùng để giám sát hệ thống thật; để giám sát se
 ├── yara/rules.yar                  # Rule YARA (mount vào debian13)
 ├── integrations/soc-enricher/      # enricher.py: VT / OTX / LLM → Shuffle / Jira
 ├── soar/docker-compose.shuffle.yml # Shuffle SOAR (tuỳ chọn)
+├── benchmark/                      # Benchmark ATT&CK: bench.py, compare.py, techniques/, holdout/, benign/
 ├── tests/
 │   ├── run-e2e.sh                  # Kiểm thử end-to-end
 │   ├── docker-compose.mock.yml     # Mock VT/OTX/LLM/Shuffle/Jira để thử tích hợp không cần key
@@ -294,6 +295,33 @@ attacker, LLM để tóm tắt, rồi gửi webhook Shuffle và tạo ticket Jir
   `TARGET_BASE_IMAGE=ubuntu:26.04` (cùng Dockerfile, cùng tên gói). Mặc định của repo vẫn là `debian:13`.
 - Môi trường kiểm thử giới hạn `nofile=20000` và không cho `memlock`, nên indexer chạy kèm một file override riêng
   (`discovery.type=single-node`, tắt memory lock). Trên máy của bạn, compose mặc định dùng đúng cấu hình của wazuh-docker.
+
+### Benchmark: đo khả năng phát hiện theo MITRE ATT&CK
+
+`tests/run-e2e.sh` kiểm tra lab chạy đúng. `benchmark/` đo lab phát hiện **tốt tới đâu**, bằng số liệu, để so các
+kiến trúc (và các bản fork của repo) trên cùng một thước đo: 28 kỹ thuật ATT&CK trên Linux thuộc 12 chiến thuật,
+4 thao tác bình thường để đếm báo nhầm, mỗi lượt đo ra một file JSON, có script so sánh.
+
+```bash
+python3 benchmark/bench.py --label baseline --fresh     # ~40 phút, kết quả ở benchmark/results/
+python3 benchmark/compare.py benchmark/reference/main-75670c4.json benchmark/results/baseline-*.json
+```
+
+Kết quả tham chiếu (29/12/2026, 4 vCPU / 16 GB, file ở `benchmark/reference/`). Cột bên phải là **phương án thử
+nghiệm, chưa có trên main**: FIM theo dõi tức thời cả `/etc` và giám sát dòng lệnh (snoopy) trong lab.
+
+| Chỉ số | main `75670c4` | Phương án thử nghiệm |
+|---|---|---|
+| Bắt được ở bộ chính (28 kỹ thuật) | 17 (61%) | 26 (93%) |
+| Bắt được ở mức medium trở lên | 54% | 89% |
+| Finding mang đúng mã ATT&CK | 29% | 68% |
+| Bắt được ở bộ né (`holdout/`, 12) | 4 (33%) | 7 (58%) |
+| Báo nhầm khi chỉ có hoạt động bình thường (medium+ / tổng) | 2 / 13 | 2 / 13 |
+| Cảnh báo do chính hệ thống giám sát tự sinh | 56 | 0 |
+| Sự kiện vào indexer mỗi lượt | 1.743 | 4.428 |
+| RAM đỉnh cả lab | 5,3 GB | 5,3 GB |
+
+Chi tiết chỉ số và quy trình cho bản fork: [benchmark/README.vi.md](benchmark/README.vi.md).
 
 ### Ảnh chụp
 

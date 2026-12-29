@@ -187,6 +187,7 @@ Use the EICAR test file instead of real malware.
 ├── yara/rules.yar                  # YARA rules (mounted into debian13)
 ├── integrations/soc-enricher/      # enricher.py: VT / OTX / LLM → Shuffle / Jira
 ├── soar/docker-compose.shuffle.yml # Shuffle SOAR (optional)
+├── benchmark/                      # ATT&CK benchmark: bench.py, compare.py, techniques/, holdout/, benign/
 ├── tests/
 │   ├── run-e2e.sh                  # End-to-end test
 │   ├── docker-compose.mock.yml     # Mock VT/OTX/LLM/Shuffle/Jira to test integrations without keys
@@ -308,6 +309,33 @@ ticket for each `high`/`critical` alert.
 - The test environment limits `nofile=20000` and doesn't allow `memlock`, so the indexer ran with a separate override
   file (`discovery.type=single-node`, memory lock off). On your machine, the default compose file uses the same settings
   as wazuh-docker.
+
+### Benchmark: measuring detection by MITRE ATT&CK
+
+`tests/run-e2e.sh` checks that the lab works. `benchmark/` measures **how well** it detects, with numbers, so
+architectures (and forks of this repo) can be compared on the same yardstick: 28 Linux ATT&CK techniques in
+12 tactics, 4 benign activities to count false positives, one JSON result file per run, and a compare script.
+
+```bash
+python3 benchmark/bench.py --label baseline --fresh     # ~40 min, result in benchmark/results/
+python3 benchmark/compare.py benchmark/reference/main-75670c4.json benchmark/results/baseline-*.json
+```
+
+Reference results (29 Dec 2026, 4 vCPU / 16 GB, files in `benchmark/reference/`). The right-hand column is an
+**experimental variant that is not on main**: whole-`/etc` real-time FIM plus command-line monitoring (snoopy) in the lab.
+
+| Metric | main `75670c4` | Experimental variant |
+|---|---|---|
+| Main catalogue caught (28 techniques) | 17 (61%) | 26 (93%) |
+| Caught at medium or above | 54% | 89% |
+| Finding carries the right ATT&CK ID | 29% | 68% |
+| Evasion variants caught (`holdout/`, 12) | 4 (33%) | 7 (58%) |
+| False positives from benign activity (medium+ / total) | 2 / 13 | 2 / 13 |
+| Findings the monitoring stack raises about itself | 56 | 0 |
+| Events indexed per run | 1,743 | 4,428 |
+| Peak RAM of the whole lab | 5.3 GB | 5.3 GB |
+
+Details, metrics and the workflow for forks: [benchmark/README.md](benchmark/README.md).
 
 ### Screenshots
 

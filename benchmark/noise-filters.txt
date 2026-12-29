@@ -1,0 +1,6 @@
+# Finding khớp các regex dưới đây (so với wazuh.rule.title) là nhiễu do chính công cụ giám sát
+# tự sinh ra, KHÔNG phải do kỹ thuật tấn công. Chúng không được tính là "phát hiện" cho kỹ thuật,
+# nhưng được đếm riêng ở chỉ số self_noise_findings (càng thấp càng tốt) để thấy cấu hình nào gây nhiễu.
+#
+# File tạm của Wazuh agent 5 (thư viện https client) trong /tmp khi FIM theo dõi /tmp
+/tmp/hc_(sync_intake|zstd)_
