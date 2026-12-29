@@ -415,6 +415,9 @@ dữ liệu HTTP, `preg_replace` cờ `/e`, giải mã lồng rồi thực thi, 
 finding **critical** *YARA – webshell PHP trên web server*. (Vá lỗ hổng: kẻ tấn công chỉ cần làm rối payload là lách được rule
 chữ, trước đây chỉ sinh cảnh báo FIM mức thấp.)
 
+Cả hai rule webshell đều nhận diện cả `<?php` **lẫn** `<?=` (thẻ echo ngắn luôn bật), nên `<?= system($_GET[0]) ?>` bị bắt
+như webshell `<?php` thường; template bình thường như `<?= $title ?>` thì không khớp vì phải có thêm mẫu thực thi lệnh.
+
 ### 6.5 Fail2Ban và UFW
 
 - Jail: `sshd`, `apache-auth`, `apache-badbots`, `apache-noscript`; `maxretry=5`, `bantime=10m`, backend `polling`.

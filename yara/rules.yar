@@ -19,7 +19,7 @@ rule PHP_Webshell_Generic
         description = "Webshell PHP: thực thi lệnh từ tham số HTTP"
         severity = "critical"
     strings:
-        $php = "<?php" nocase
+        $php = /<\?(php|=)/ nocase
         $f1 = /(system|shell_exec|passthru|exec|popen|proc_open)\s*\(\s*\$_(GET|POST|REQUEST|COOKIE)/ nocase
         $f2 = /eval\s*\(\s*(base64_decode|gzinflate|str_rot13)\s*\(/ nocase
         $f3 = /assert\s*\(\s*\$_(GET|POST|REQUEST)/ nocase
@@ -47,7 +47,7 @@ rule PHP_Webshell_Obfuscated
         description = "Webshell PHP ngụy trang: ghép tên hàm bằng chr(), gọi hàm qua biến, giải mã rồi thực thi"
         severity = "critical"
     strings:
-        $php = "<?php" nocase
+        $php = /<\?(php|=)/ nocase
         /* nối nhiều chr() để dựng chuỗi/tên hàm (vd chr(115).chr(121)...) */
         $o1 = /chr\s*\(\s*\d{1,3}\s*\)\s*\.\s*chr\s*\(\s*\d{1,3}\s*\)/ nocase
         /* gọi hàm qua biến với tham số HTTP: $f($_GET[...]) */
