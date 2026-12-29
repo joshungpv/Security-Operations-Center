@@ -1,0 +1,54 @@
+#!/bin/bash
+# Khởi động các dịch vụ của máy Debian 13 rồi chạy Wazuh agent ở foreground.
+set -u
+log() { echo "[debian13] $*"; }
+
+# 1) rsyslog: ghi /var/log/auth.log cho sshd
+#    (Ubuntu chạy rsyslog bằng user "syslog", Debian chạy bằng root)
+id syslog >/dev/null 2>&1 && chown syslog:adm /var/log/auth.log
+rsyslogd || log "rsyslogd lỗi"
+
+# 2) UFW (cần NET_ADMIN). Lỗi thì chỉ cảnh báo, không dừng container.
+if [ "${ENABLE_UFW:-true}" = "true" ]; then
+  sed -i 's/^IPV6=.*/IPV6=no/' /etc/default/ufw
+  { ufw --force reset && ufw default deny incoming && ufw default allow outgoing \
+    && ufw allow 22/tcp && ufw allow 80/tcp && ufw --force enable; } >/dev/null 2>&1 \
+    && log "UFW bật: deny incoming, allow 22/80" || log "Không bật được UFW (thiếu NET_ADMIN?)"
+fi
+
+# 3) SSH + Apache
+/usr/sbin/sshd && log "sshd chạy"
+apachectl start && log "apache chạy"
+
+# 4) Fail2Ban
+rm -f /var/run/fail2ban/fail2ban.sock
+fail2ban-client -x start >/dev/null && log "fail2ban chạy"
+
+# 5) YARA watcher (quét file mới trong thư mục upload/tmp)
+/usr/local/bin/yara-watch.sh >> /var/log/yara/watcher.log 2>&1 &
+
+# 6) Wazuh agent: chờ token đăng ký do service "enroll" tạo
+if [ ! -s /var/ossec/etc/client.keys ] && [ -z "${WAZUH_ENROLLMENT_TOKEN:-}" ]; then
+  TOKEN_FILE="${WAZUH_TOKEN_FILE:-/enroll/token}"
+  log "Chờ token đăng ký agent tại $TOKEN_FILE ..."
+  for _ in $(seq 1 120); do [ -s "$TOKEN_FILE" ] && break; sleep 5; done
+  if [ -s "$TOKEN_FILE" ]; then
+    export WAZUH_ENROLLMENT_TOKEN="$(cat "$TOKEN_FILE")"
+  else
+    log "Không có token, agent sẽ không đăng ký được"; 
+  fi
+fi
+export WAZUH_AGENT_NAME="${WAZUH_AGENT_NAME:-debian13}"
+
+# Chờ Suricata tạo eve.json (container suricata dùng chung network namespace với máy này)
+for _ in $(seq 1 30); do [ -e /var/log/suricata/eve.json ] && break; sleep 2; done
+
+if [ -s /var/ossec/etc/client.keys ]; then
+  # Đã đăng ký từ lần chạy trước (volume giữ client.keys): không dùng token nữa,
+  # chỉ trỏ lại endpoint + CA để cấu hình được làm mới mà vẫn giữ danh tính agent.
+  unset WAZUH_ENROLLMENT_TOKEN
+  export WAZUH_MANAGER_ENDPOINT="${WAZUH_MANAGER_HOST:-wazuh.manager}:1517/wazuh-manager/"
+  [ -f /var/ossec/etc/certs/root-ca.pem ] && export WAZUH_MANAGER_CA=/var/ossec/etc/certs/root-ca.pem
+fi
+
+exec /entrypoint-agent.sh

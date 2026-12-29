@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Kiểm thử end-to-end: chạy kịch bản tấn công từ container attacker rồi kiểm tra
+# Wazuh 5 đã sinh finding tương ứng chưa.
+#   ./tests/run-e2e.sh            (dùng compose mặc định ở thư mục gốc repo)
+#   COMPOSE="docker compose -f docker-compose.yml -f tests/docker-compose.mock.yml" ./tests/run-e2e.sh
+set -uo pipefail
+cd "$(dirname "$0")/.."
+COMPOSE="${COMPOSE:-docker compose}"
+WAIT="${WAIT_SECONDS:-180}"
+PASS=$(grep '^WAZUH_INDEXER_ADMIN_PASSWORD=' config/credentials/indexer.env | cut -d= -f2-)
+q() { docker exec wazuh.indexer curl -sk -u "admin:$PASS" -H 'Content-Type: application/json' "https://localhost:9200/$1" -d "$2"; }
+
+echo "== Chờ content-init chạy xong và manager nạp nội dung tuỳ chỉnh (space custom)..."
+for i in $(seq 1 60); do
+  st=$(docker inspect wazuh.content-init --format '{{.State.Status}} {{.State.ExitCode}}' 2>/dev/null)
+  if [ "$st" = "exited 0" ] && docker logs wazuh.manager 2>&1 | grep -q "Successfully synchronized space 'custom'"; then
+    break
+  fi
+  sleep 10
+done
+
+START=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+echo "== Bỏ chặn IP cũ của attacker (nếu có)"
+$COMPOSE exec -T debian13 fail2ban-client unban --all >/dev/null 2>&1 || true
+
+echo "== Chạy kịch bản tấn công (log: tests/last-attack.log)"
+$COMPOSE exec -T attacker bash /opt/attacks/run-all.sh > tests/last-attack.log 2>&1
+
+echo "== Chờ ${WAIT}s để detector của Wazuh chạy (chu kỳ 1-2 phút)..."
+sleep "$WAIT"
+
+declare -A EXPECT=(
+  ["Suricata: quét cổng Nmap"]="MINI-SOC SCAN"
+  ["Suricata: brute force SSH"]="MINI-SOC BRUTEFORCE SSH"
+  ["Apache/Sigma: user-agent công cụ tấn công"]="Suspicious user-agents related to recon tools"
+  ["Apache/Sigma: SQL injection"]="SQL injection strings in URI"
+  ["SSH: đăng nhập thất bại"]="Failed authentication attempt"
+  ["Fail2Ban: ban IP"]="Fail2Ban - IP bị chặn do brute force"
+  ["YARA: file độc hại"]="YARA - file độc hại bị phát hiện và cách ly"
+  ["YARA: webshell PHP"]="YARA - webshell PHP trên web server"
+  ["FIM: file mới trong web root"]="Wazuh FIM - File created"
+)
+fail=0
+RES=$(mktemp)
+for name in "${!EXPECT[@]}"; do
+  pat="${EXPECT[$name]}"
+  n=$(q 'wazuh-findings-v5-*/_count' "{\"query\":{\"bool\":{\"filter\":[{\"range\":{\"@timestamp\":{\"gte\":\"$START\"}}},{\"wildcard\":{\"wazuh.rule.title\":{\"value\":\"*$pat*\"}}}]}}}" | sed -n 's/.*"count":\([0-9]*\).*/\1/p')
+  if [ "${n:-0}" -gt 0 ]; then st="PASS"; else st="FAIL"; fail=1; fi
+  printf '%-6s %6s   %s\n' "$st" "${n:-0}" "$name" >> "$RES"
+done
+printf '\n%-6s %6s   %s\n' "KQ" "Số" "Kiểm tra (số finding Wazuh sinh ra)"
+sort -k3 "$RES"; rm -f "$RES"
+echo
+echo "== Fail2Ban trên debian13:"
+$COMPOSE exec -T debian13 fail2ban-client status sshd | sed -n '/Banned IP/p'
+echo "== File đã bị YARA cách ly:"
+$COMPOSE exec -T debian13 ls /var/quarantine
+if docker ps --format '{{.Names}}' | grep -q '^soc-enricher$'; then
+  echo "== soc-enricher (5 dòng cuối):"; docker logs soc-enricher 2>&1 | tail -5
+fi
+exit $fail

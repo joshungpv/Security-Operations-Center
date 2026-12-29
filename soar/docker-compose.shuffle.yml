@@ -1,0 +1,99 @@
+# Shuffle SOAR (tuỳ chọn) – ghép thêm vào compose chính:
+#   docker compose -f docker-compose.yml -f soar/docker-compose.shuffle.yml up -d
+# Giao diện: http://<host>:3001  (tạo tài khoản admin ở lần mở đầu tiên)
+# Dựa trên docker-compose chính thức của Shuffle; image lấy từ Docker Hub (frikky/shuffle),
+# bản build chính thức tương đương ở ghcr.io/shuffle/*.
+# Cần thêm khoảng 3-4 GB RAM (Shuffle dùng OpenSearch riêng).
+services:
+  shuffle-opensearch:
+    image: opensearchproject/opensearch:${SHUFFLE_OPENSEARCH_VERSION:-3.3.0}
+    container_name: shuffle-opensearch
+    hostname: shuffle-opensearch
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - bootstrap.memory_lock=false
+      - OPENSEARCH_JAVA_OPTS=-Xms${SHUFFLE_OPENSEARCH_HEAP:-1g} -Xmx${SHUFFLE_OPENSEARCH_HEAP:-1g}
+      # Chỉ dùng trong mạng nội bộ của lab -> tắt security plugin cho gọn.
+      - DISABLE_SECURITY_PLUGIN=true
+      - DISABLE_INSTALL_DEMO_CONFIG=true
+    volumes:
+      - shuffle-opensearch-data:/usr/share/opensearch/data
+    networks:
+      soc-net: { ipv4_address: "${SOC_NET_PREFIX:-172.30.10}.53" }
+
+  shuffle-backend:
+    image: ${SHUFFLE_IMAGE_REGISTRY:-docker.io/frikky}/shuffle:backend
+    container_name: shuffle-backend
+    hostname: shuffle-backend
+    restart: unless-stopped
+    depends_on: [shuffle-opensearch]
+    environment:
+      - SHUFFLE_APP_HOTLOAD_FOLDER=/shuffle-apps
+      - SHUFFLE_FILE_LOCATION=/shuffle-files
+      - SHUFFLE_OPENSEARCH_URL=http://shuffle-opensearch:9200
+      - SHUFFLE_OPENSEARCH_SKIPSSL_VERIFY=true
+      - BACKEND_HOSTNAME=shuffle-backend
+      - BACKEND_PORT=5001
+      - ORG_ID=Shuffle
+      - SHUFFLE_ENCRYPTION_MODIFIER=${SHUFFLE_ENCRYPTION_MODIFIER:-change-me-mini-soc}
+      - DOCKER_API_VERSION=${SHUFFLE_DOCKER_API_VERSION:-1.44}
+      - SHUFFLE_BASE_IMAGE_NAME=frikky
+      - SHUFFLE_BASE_IMAGE_REGISTRY=docker.io
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - shuffle-apps:/shuffle-apps
+      - shuffle-files:/shuffle-files
+    networks:
+      soc-net: { ipv4_address: "${SOC_NET_PREFIX:-172.30.10}.51" }
+
+  shuffle-frontend:
+    image: ${SHUFFLE_IMAGE_REGISTRY:-docker.io/frikky}/shuffle:frontend
+    container_name: shuffle-frontend
+    hostname: shuffle-frontend
+    restart: unless-stopped
+    depends_on: [shuffle-backend]
+    environment:
+      - BACKEND_HOSTNAME=shuffle-backend
+    ports:
+      - "${SHUFFLE_HTTP_PORT:-3001}:80"
+      - "${SHUFFLE_HTTPS_PORT:-3443}:443"
+    networks:
+      soc-net: { ipv4_address: "${SOC_NET_PREFIX:-172.30.10}.50" }
+
+  # Orborus nhận job từ backend và chạy worker/app (dạng container) qua Docker socket
+  shuffle-orborus:
+    image: ${SHUFFLE_IMAGE_REGISTRY:-docker.io/frikky}/shuffle:orborus
+    container_name: shuffle-orborus
+    hostname: shuffle-orborus
+    restart: unless-stopped
+    depends_on: [shuffle-backend]
+    environment:
+      - SHUFFLE_APP_SDK_TIMEOUT=300
+      - SHUFFLE_ORBORUS_EXECUTION_CONCURRENCY=5
+      - ENVIRONMENT_NAME=Shuffle
+      - ORG=Shuffle
+      - BASE_URL=http://shuffle-backend:5001
+      - DOCKER_API_VERSION=${SHUFFLE_DOCKER_API_VERSION:-1.44}
+      - SHUFFLE_BASE_IMAGE_NAME=frikky
+      - SHUFFLE_BASE_IMAGE_REGISTRY=docker.io
+      - SHUFFLE_BASE_IMAGE_TAG_SUFFIX=-1.4.0
+      - SHUFFLE_SWARM_NETWORK_NAME=mini-soc-net
+      - SHUFFLE_PASS_WORKER_PROXY=false
+      - SHUFFLE_PASS_APP_PROXY=false
+      - SHUFFLE_STATS_DISABLED=true
+      - SHUFFLE_LOGS_DISABLED=false
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - soc-net
+
+  # soc-enricher gửi cảnh báo vào webhook của workflow Shuffle
+  soc-enricher:
+    environment:
+      - SHUFFLE_WEBHOOK_URL=${SHUFFLE_WEBHOOK_URL:-}
+
+volumes:
+  shuffle-opensearch-data:
+  shuffle-apps:
+  shuffle-files:

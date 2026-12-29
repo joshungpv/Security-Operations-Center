@@ -1,0 +1,330 @@
+{
+  "integration": {
+    "metadata": {
+      "title": "mini-soc",
+      "author": "mini-soc lab",
+      "description": "Decoder và rule tuỳ chỉnh cho YARA (yara-watch) và Fail2Ban trong lab mini-SOC.",
+      "documentation": "README.md",
+      "references": [
+        "https://virustotal.github.io/yara/",
+        "https://github.com/fail2ban/fail2ban"
+      ]
+    },
+    "category": "security",
+    "enabled": true
+  },
+  "decoders": [
+    {
+      "name": "decoder/mini-soc-json/0",
+      "enabled": true,
+      "metadata": {
+        "title": "mini-SOC JSON root decoder",
+        "author": "mini-soc lab",
+        "description": "Root decoder: chỉ nhận file JSON của YARA và Fail2Ban, parse JSON vào _tmp_json.",
+        "module": "mini-soc",
+        "references": [],
+        "versions": [
+          "Wazuh 5.*"
+        ]
+      },
+      "check": [
+        {
+          "wazuh.protocol.location": "regex_match('^/var/log/(yara|fail2ban)/[a-z0-9_-]+[.]json$')"
+        }
+      ],
+      "normalize": [
+        {
+          "map": [
+            {
+              "_tmp_json": "parse_json($event.original)"
+            },
+            {
+              "event.kind": "event"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "decoder/mini-soc-yara/0",
+      "enabled": true,
+      "parents": [
+        "decoder/mini-soc-json/0"
+      ],
+      "metadata": {
+        "title": "YARA watcher",
+        "author": "mini-soc lab",
+        "description": "Kết quả quét YARA do yara-watch.sh ghi ra.",
+        "module": "yara",
+        "references": [],
+        "versions": [
+          "Wazuh 5.*"
+        ]
+      },
+      "check": [
+        {
+          "_tmp_json.program": "string_eq(\"yara\")"
+        }
+      ],
+      "normalize": [
+        {
+          "map": [
+            {
+              "event.kind": "alert"
+            },
+            {
+              "event.category": "array_append(malware)"
+            },
+            {
+              "event.category": "array_append(file)"
+            },
+            {
+              "event.type": "array_append(info)"
+            },
+            {
+              "event.dataset": "yara"
+            },
+            {
+              "event.action": "$_tmp_json.yara.action"
+            },
+            {
+              "event.outcome": "success"
+            },
+            {
+              "file.path": "$_tmp_json.yara.file"
+            },
+            {
+              "file.hash.sha256": "$_tmp_json.yara.sha256"
+            },
+            {
+              "file.hash.md5": "$_tmp_json.yara.md5"
+            },
+            {
+              "file.size": "$_tmp_json.yara.size"
+            },
+            {
+              "rule.name": "$_tmp_json.yara.rules"
+            },
+            {
+              "related.hash": "array_append($file.hash.sha256)"
+            },
+            {
+              "host.hostname": "$_tmp_json.host"
+            },
+            {
+              "_tmp_json": "delete()"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "decoder/mini-soc-fail2ban/0",
+      "enabled": true,
+      "parents": [
+        "decoder/mini-soc-json/0"
+      ],
+      "metadata": {
+        "title": "Fail2Ban JSON action",
+        "author": "mini-soc lab",
+        "description": "Sự kiện ban/unban do action wazuh-json của Fail2Ban ghi ra.",
+        "module": "fail2ban",
+        "references": [],
+        "versions": [
+          "Wazuh 5.*"
+        ]
+      },
+      "check": [
+        {
+          "_tmp_json.program": "string_eq(\"fail2ban\")"
+        }
+      ],
+      "normalize": [
+        {
+          "map": [
+            {
+              "event.kind": "alert"
+            },
+            {
+              "event.category": "array_append(intrusion_detection)"
+            },
+            {
+              "event.type": "array_append(denied)"
+            },
+            {
+              "event.dataset": "fail2ban"
+            },
+            {
+              "event.action": "$_tmp_json.fail2ban.action"
+            },
+            {
+              "event.outcome": "success"
+            },
+            {
+              "source.ip": "$_tmp_json.fail2ban.ip"
+            },
+            {
+              "related.ip": "array_append($source.ip)"
+            },
+            {
+              "rule.name": "$_tmp_json.fail2ban.jail"
+            },
+            {
+              "host.hostname": "$_tmp_json.host"
+            },
+            {
+              "_tmp_json": "delete()"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "metadata": {
+        "title": "YARA - file độc hại bị phát hiện và cách ly",
+        "author": "mini-soc lab",
+        "description": "yara-watch phát hiện file khớp rule YARA (EICAR, reverse shell, mã độc...).",
+        "references": [
+          "https://attack.mitre.org/techniques/T1105/"
+        ]
+      },
+      "sigma_id": "6f1d3a52-6a0c-4c1e-9d0e-1b2f3a4c5d01",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "yara"
+        }
+      },
+      "tags": [
+        "attack.command-and-control",
+        "attack.t1105"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0011"
+          ],
+          "name": [
+            "Command and Control"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1105"
+          ],
+          "name": [
+            "Ingress Tool Transfer"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "YARA - webshell PHP trên web server",
+        "author": "mini-soc lab",
+        "description": "Rule YARA PHP_Webshell_Generic khớp: có thể đã bị cài webshell.",
+        "references": [
+          "https://attack.mitre.org/techniques/T1505/003/"
+        ]
+      },
+      "sigma_id": "6f1d3a52-6a0c-4c1e-9d0e-1b2f3a4c5d02",
+      "enabled": true,
+      "status": "experimental",
+      "level": "critical",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "yara",
+          "rule.name|contains": "Webshell"
+        }
+      },
+      "tags": [
+        "attack.persistence",
+        "attack.t1505.003"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0003"
+          ],
+          "name": [
+            "Persistence"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1505"
+          ],
+          "name": [
+            "Server Software Component"
+          ]
+        },
+        "subtechnique": {
+          "id": [
+            "T1505.003"
+          ],
+          "name": [
+            "Server Software Component: Web Shell"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "Fail2Ban - IP bị chặn do brute force",
+        "author": "mini-soc lab",
+        "description": "Fail2Ban đã ban một IP sau nhiều lần đăng nhập/quét thất bại.",
+        "references": [
+          "https://attack.mitre.org/techniques/T1110/"
+        ]
+      },
+      "sigma_id": "6f1d3a52-6a0c-4c1e-9d0e-1b2f3a4c5d03",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "fail2ban",
+          "event.action": "ban"
+        }
+      },
+      "tags": [
+        "attack.credential-access",
+        "attack.t1110"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0006"
+          ],
+          "name": [
+            "Credential Access"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1110"
+          ],
+          "name": [
+            "Brute Force"
+          ]
+        }
+      }
+    }
+  ]
+}

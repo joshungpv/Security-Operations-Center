@@ -1,0 +1,32 @@
+# Ghép thêm vào compose chính để kiểm thử soc-enricher với dịch vụ giả lập:
+#   docker compose -f docker-compose.yml -f tests/docker-compose.mock.yml up -d
+services:
+  mock-services:
+    image: python:3.13-alpine
+    container_name: mock-services
+    command: ["python3", "/mock.py"]
+    volumes:
+      - ./tests/mock-services/mock.py:/mock.py:ro
+    networks:
+      soc-net: { ipv4_address: "${SOC_NET_PREFIX:-172.30.10}.250" }
+
+  soc-enricher:
+    depends_on: [mock-services]
+    environment:
+      - MIN_LEVEL=high
+      - VIRUSTOTAL_API_KEY=mock
+      - VIRUSTOTAL_BASE_URL=http://mock-services:8000/vt
+      - VIRUSTOTAL_RATE_PER_MIN=60
+      - OTX_API_KEY=mock
+      - OTX_BASE_URL=http://mock-services:8000/otx
+      - OTX_CHECK_PRIVATE_IPS=true
+      - LLM_PROVIDER=openai
+      - LLM_API_KEY=mock
+      - LLM_BASE_URL=http://mock-services:8000/llm
+      - LLM_MODEL=mock-model
+      - SHUFFLE_WEBHOOK_URL=http://mock-services:8000/shuffle/webhook
+      - JIRA_DIRECT=true
+      - JIRA_URL=http://mock-services:8000/jira
+      - JIRA_EMAIL=analyst@example.com
+      - JIRA_API_TOKEN=mock
+      - JIRA_PROJECT_KEY=SOC
