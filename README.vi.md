@@ -43,11 +43,11 @@ Một lệnh để dựng, một lệnh để tấn công thử và kiểm tra W
 flowchart LR
     subgraph HOST["Máy chủ Docker (Linux)"]
         direction LR
-        subgraph NET["Mạng Docker mini-soc-net · 172.30.10.0/24 · gateway .1"]
+        subgraph LAB["lab-net · 172.30.30.0/24 (chỉ attacker ↔ endpoint)"]
             direction TB
-            ATT["🕵️ attacker<br/>172.30.10.100<br/>nmap · hydra · nikto · sqlmap"]
+            ATT["🕵️ attacker<br/>172.30.30.100<br/>nmap · hydra · nikto · sqlmap"]
 
-            subgraph DEB["debian13 · 172.30.10.20"]
+            subgraph DEB["debian13 · agent-net .20 + lab-net .20"]
                 direction TB
                 APACHE["Apache :80"]
                 SSH["OpenSSH :22"]
@@ -55,12 +55,15 @@ flowchart LR
                 F2B["Fail2Ban"]
                 YARA["YARA watcher"]
                 AGENT["Wazuh agent 5.0.0"]
-                SURI["Suricata IDS<br/>(cùng network namespace)"]
+                SURI["Suricata IDS<br/>(cùng netns, nghe mọi card)"]
             end
+        end
 
+        subgraph BACK["soc-net backend · 172.30.10.0/24 (lõi SIEM, tách khỏi endpoint)"]
+            direction TB
             subgraph WAZUH["SIEM / XDR · Wazuh 5.0.0"]
                 direction TB
-                MGR["wazuh.manager<br/>172.30.10.10<br/>:1517 agent · :55000 API"]
+                MGR["wazuh.manager<br/>soc-net .10 · agent-net .10<br/>:1517 agent · :55000 API"]
                 IDX["wazuh.indexer<br/>172.30.10.11<br/>rule Sigma · detector · finding"]
                 DASH["wazuh.dashboard<br/>172.30.10.12 · :443"]
             end
@@ -78,7 +81,7 @@ flowchart LR
     JIRA["Jira Service Management"]
 
     ATT -- "scan / brute force / web attack / thả mã độc" --> DEB
-    AGENT -- "log + telemetry (HTTPS :1517)" --> MGR
+    AGENT -- "log + telemetry (agent-net, HTTPS :1517)" --> MGR
     WIN -- "log + telemetry (HTTPS :1517 qua IP host)" --> MGR
     MGR --> IDX --> DASH
     IDX -- "finding" --> ENR
@@ -94,17 +97,21 @@ flowchart LR
 
 | Thành phần | Container | IP (mặc định) | Cổng publish ra host | Vai trò |
 |---|---|---|---|---|
-| Wazuh manager | `wazuh.manager` | 172.30.10.10 | 1514, 1517, 55000 | Nhận log từ agent, Engine decode/chuẩn hoá sự kiện, Server API |
+| Wazuh manager | `wazuh.manager` | soc-net .10 + agent-net .10 | 1514, 1517, 55000 | Nhận log từ agent, Engine decode/chuẩn hoá sự kiện, Server API |
 | Wazuh indexer | `wazuh.indexer` | 172.30.10.11 | – | Lưu sự kiện, chạy rule Sigma (Ruleset Management), sinh *finding* |
 | Wazuh dashboard | `wazuh.dashboard` | 172.30.10.12 | 443 | Giao diện cho analyst |
-| Máy nạn nhân Debian 13 | `debian13` | 172.30.10.20 | 8080→80, 2222→22 | Apache, SSH, UFW, Fail2Ban, YARA, Wazuh agent |
+| Máy nạn nhân Debian 13 | `debian13` | agent-net .20 + lab-net .20 | 8080→80, 2222→22 | Apache, SSH, UFW, Fail2Ban, YARA, Wazuh agent |
 | Suricata IDS | `suricata` | dùng chung IP của `debian13` | – | Nghe trực tiếp card mạng của `debian13`, ghi `eve.json` |
 | soc-enricher | `soc-enricher` | 172.30.10.40 | – | Làm giàu finding (VT/OTX/LLM) và chuyển tới Shuffle/Jira |
-| Attacker | `attacker` | 172.30.10.100 | – | Công cụ tấn công giả lập |
+| Attacker | `attacker` | lab-net .100 | – | Công cụ tấn công giả lập |
 | Shuffle (tuỳ chọn) | `shuffle-*` | 172.30.10.50–53 | 3001, 3443 | SOAR: workflow webhook → Jira |
 | Windows 11 | VM bên ngoài | IP trong mạng của bạn | – | Sysmon + Wazuh agent, kết nối tới IP của máy chạy Docker |
 
-Dải mạng đổi được bằng `SOC_NET_PREFIX` trong `.env` (ví dụ khi trùng với mạng có sẵn của bạn).
+Lab dùng ba mạng Docker tách biệt để endpoint bị tấn công không chạm được lõi SIEM:
+`soc-net` (backend: indexer, manager, dashboard, soc-enricher), `agent-net` (manager ↔ debian13, chỉ cổng agent),
+và `lab-net` (attacker ↔ debian13). `debian13` nằm trên `agent-net` + `lab-net`; attacker chỉ ở `lab-net` nên
+chạm được máy nạn nhân chứ không chạm tới indexer, dashboard hay API. Đổi dải mạng bằng `SOC_NET_PREFIX`,
+`SOC_AGENT_NET_PREFIX` và `SOC_LAB_NET_PREFIX` trong `.env` (ví dụ khi trùng mạng có sẵn).
 
 Hai service chạy một lần rồi thoát lúc khởi động: `wazuh.content-init` (bật integration Suricata/iptables và nạp
 rule tuỳ chỉnh vào Wazuh 5) và `wazuh.enroll` (tạo enrollment token để `debian13` tự đăng ký agent).
@@ -360,7 +367,8 @@ docker compose exec wazuh.indexer curl -sk -u "admin:$PASS" -H 'Content-Type: ap
 ### 6.3 Suricata
 
 - Container `suricata` dùng `network_mode: service:debian13` nên thấy đúng lưu lượng vào/ra máy nạn nhân (giống Suricata cài
-  trên host). Chạy IDS AF_PACKET trên `eth0`.
+  trên host). Chạy IDS AF_PACKET và mặc định nghe trên **mọi** card mạng của endpoint (debian13 ở `agent-net` + `lab-net`),
+  nên bắt được lưu lượng tấn công dù vào card nào; ép một card bằng `SURICATA_IFACE`.
 - Rule cục bộ `suricata/rules/local.rules` (sid 9000001+): Nmap SYN scan, port scan, Nikto/sqlmap/NSE UA, SQLi, path
   traversal, webshell, EICAR qua HTTP, SSH connection burst.
 - `SURICATA_UPDATE=yes` để tải thêm bộ ET Open bằng `suricata-update` (cần Internet).
@@ -466,7 +474,8 @@ Xem đầy đủ trong `.env.example`. Hay dùng:
 |---|---|---|
 | `WAZUH_VERSION` | `5.0.0` | Tag image Wazuh |
 | `INDEXER_HEAP_SIZE` | `2g` | Heap của wazuh-indexer. Không đặt dưới `2g` (xem mục 11) |
-| `SOC_NET_PREFIX` | `172.30.10` | Dải mạng Docker của lab |
+| `SOC_NET_PREFIX` / `SOC_AGENT_NET_PREFIX` / `SOC_LAB_NET_PREFIX` | `172.30.10` / `172.30.20` / `172.30.30` | Dải mạng Docker: backend / agent / lab |
+| `SURICATA_IFACE` | *(mọi card)* | Ép Suricata nghe một card thay vì tất cả |
 | `WAZUH_MANAGER_PUBLIC_ADDRESS` | tự phát hiện | IP/DNS mà agent ngoài Docker dùng để gọi manager |
 | `DASHBOARD_PORT` / `TARGET_HTTP_PORT` / `TARGET_SSH_PORT` | `443` / `8080` / `2222` | Cổng publish |
 | `TARGET_BASE_IMAGE` | `debian:13` | Ảnh nền máy nạn nhân |
@@ -513,7 +522,7 @@ docker compose down -v && rm -rf config/   # xoá sạch (dữ liệu + chứng 
 | `wazuh.indexer` restart liên tục, log `max virtual memory areas vm.max_map_count` | `sudo sysctl -w vm.max_map_count=262144` |
 | Log `max file descriptors [...] too low` | Docker daemon bị giới hạn `nofile`; tăng `LimitNOFILE` của dịch vụ docker (systemd) |
 | `bind source path does not exist: ./config/...` | Chưa chạy `./scripts/setup.sh` |
-| `Pool overlaps with other one on this address space` | Dải `172.30.10.0/24` trùng mạng khác → đổi `SOC_NET_PREFIX` |
+| `Pool overlaps with other one on this address space` | một dải mạng của lab trùng mạng khác → đổi `SOC_NET_PREFIX`, `SOC_AGENT_NET_PREFIX` hoặc `SOC_LAB_NET_PREFIX` |
 | `content-init` thoát với lỗi | `docker compose logs content-init`; chạy lại `docker compose up content-init` (idempotent) |
 | Không thấy cảnh báo Suricata | Kiểm tra `docker compose logs content-init` có dòng *integration 'suricata' đã bật và Engine decode được* |
 | Agent Windows lỗi `no alternative certificate subject name matches target` | IP host chưa có trong chứng chỉ → mục 8 bước 1 |
