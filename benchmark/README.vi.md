@@ -65,6 +65,10 @@ python3 benchmark/bench.py --label baseline           # đo trên lab đang ch�
 python3 benchmark/bench.py --label baseline-holdout --catalogue holdout   # biến thể né (~17 phút)
 python3 benchmark/bench.py --rescore benchmark/results/<file>.json   # chấm lại khi dữ liệu lượt đó còn trong indexer
 python3 benchmark/bench.py --label thu --only T1046-port-scan,T1190-sqli --skip-benign   # chạy thử nhanh
+
+# AI agent tấn công (README mục 5): mỗi vòng agent chọn kỹ thuật tiếp theo; attacker chỉ chạm lab.
+python3 benchmark/ai_attacker.py --scripted --response enforce   # playbook cố định, không cần key
+AI_ATTACKER_MODEL=claude-haiku-5-5 python3 benchmark/ai_attacker.py --response enforce   # Claude tự lái (key trong .env)
 ```
 
 Nếu lab chạy bằng nhiều file compose, đặt `COMPOSE` cho `--fresh`, ví dụ

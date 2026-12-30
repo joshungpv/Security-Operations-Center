@@ -352,6 +352,29 @@ with real-time FIM on the whole of `/etc` and command-line monitoring (snoopy, s
 
 Details, metrics and the workflow for forks: [benchmark/README.md](benchmark/README.md).
 
+**AI agent attacking in the isolated lab:** [`benchmark/ai_attacker.py`](benchmark/ai_attacker.py) lets an agent
+(Claude, or a fixed playbook when no API key) play the attacker: each round it reads the previous step's output and
+picks the next step from the lab's existing technique menu. **Safety:** the attacker container is lab-net only with
+no Internet path, every command still goes through the lab-target guard; the "brain" (LLM calls) runs on the host and
+the API key never enters the attacker container; the agent only chooses from a fixed menu and never writes new attack
+code.
+
+```bash
+python3 benchmark/ai_attacker.py --scripted --response enforce     # fixed playbook, no API key needed
+AI_ATTACKER_MODEL=claude-haiku-5-5 python3 benchmark/ai_attacker.py --response enforce   # let Claude drive
+```
+
+One reference run (fixed playbook, responder `enforce`, `benchmark/reference/ai-attacker-enforce.json`):
+
+| Metric | Result |
+|---|---|
+| Steps the agent ran | 9 (recon → web → malware drop → persistence → reverse shell → exfil → privesc → SSH brute) |
+| Detected (a finding in the step's time window) | 9/9 (100%) |
+| Findings carrying the matching ATT&CK id | 6/9 (67%) — some Suricata rules carry no id, so this is lower |
+| Time to containment (block IP + lock session after the reverse shell) | 7.1s |
+
+To let Claude drive, put `ANTHROPIC_API_KEY` in `.env`; the live-LLM path was not exercised in this build.
+
 **Production on a real Ubuntu host (with auditd):** [benchmark/prod/](benchmark/prod/README.md) measures 32 on-host techniques on a
 test host: 27/32 detected, 75% at medium or above (real kernel, real auditd; the test host had no systemd, see the caveats there).
 
