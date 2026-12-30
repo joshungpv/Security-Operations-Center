@@ -1140,6 +1140,61 @@
           ]
         }
       }
+    },
+    {
+      "metadata": {
+        "title": "auditd - file mồi bị đụng tới",
+        "author": "mini-soc",
+        "description": "Luật audit key=decoy (install-agent.sh --auditd --decoys): file mồi bị đọc/ghi/đổi quyền. auditd cho biết chính xác user (auid) và chương trình.",
+        "references": [
+          "https://attack.mitre.org/techniques/T1552/001/"
+        ]
+      },
+      "sigma_id": "a1c0ffee-a0d1-4d2b-9a77-55e5f1ab0099",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "auditd",
+        "service": "auditd"
+      },
+      "detection": {
+        "condition": "selection and not filter",
+        "selection": {
+          "wazuh.integration.name": "auditd",
+          "rule.name": "decoy"
+        },
+        "filter": {
+          "process.executable|endswith": [
+            "/wazuh-syscheckd",
+            "/wazuh-modulesd",
+            "/yara",
+            "/mini-soc-decoy"
+          ]
+        }
+      },
+      "tags": [
+        "attack.credential-access",
+        "attack.t1552.001"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0006"
+          ],
+          "name": [
+            "Credential Access"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1552"
+          ],
+          "name": [
+            "Unsecured Credentials"
+          ]
+        }
+      }
     }
   ]
 }

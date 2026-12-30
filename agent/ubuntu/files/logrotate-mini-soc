@@ -1,4 +1,4 @@
-/var/log/yara/yara.json /var/log/fail2ban/fail2ban.json {
+/var/log/yara/yara.json /var/log/fail2ban/fail2ban.json /var/log/mini-soc/response.json /var/log/mini-soc/decoy.json {
     weekly
     rotate 8
     compress

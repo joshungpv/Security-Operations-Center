@@ -1,0 +1,12 @@
+[Unit]
+Description=mini-SOC decoy (file mồi, tài khoản mồi: mọi lần đụng tới đều bị ghi lại)
+After=network.target wazuh-agent.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/sbin/mini-soc-decoy
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

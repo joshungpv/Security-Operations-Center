@@ -34,7 +34,7 @@ Findings are attributed to a technique by event time (`event.start`, falling bac
   because Fail2Ban bans the attacker). Executors: `attacker` (from the attacker container),
   `victim-user` / `victim-www` / `victim-root` (run locally on the victim, Atomic Red Team style, assuming the
   attacker already has that level of access).
-- `holdout/`: 12 **evasion variants** of the same techniques done another way (Python reverse shell, shell
+- `holdout/`: 15 **evasion variants** of the same techniques done another way (Python reverse shell, shell
   redirection instead of `truncate`, `install -m 4755` instead of `chmod`...). Rules must never be written by
   looking at these; run them with `--catalogue holdout` to check whether a rule set generalises or only memorises
   the main catalogue.
@@ -96,4 +96,4 @@ per-technique table.
    **RAM/latency** only on the same machine.
 6. Combine the winning changes into one PR and measure the combination again, since two good changes can interact.
 
-`reference/` keeps reference results (host specs and commit are inside each file): `main-75670c4*` is main before the `/etc` FIM and command-line monitoring changes, `main-with-execmon*` is main with both. `prod-*` are production-mode runs on a real Ubuntu host ([`prod/`](prod/README.md)).
+`reference/` keeps reference results (host specs and commit are inside each file): `main-75670c4*` is main before the `/etc` FIM and command-line monitoring changes, `main-with-execmon*` is main with both. `prod-*` are production-mode runs on a real Ubuntu host ([`prod/`](prod/README.md)). `decoy-*` show the decoy files/accounts (README section 6.9): `decoy-on-holdout` vs `decoy-off-holdout` on the 3 `holdout/` credential-hunt evasions (3/3 vs 1/3), and `decoy-benign-fp` captures the one known benign false positive (a backup job that tars a directory holding a decoy).

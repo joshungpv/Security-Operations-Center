@@ -383,6 +383,10 @@ class AuditReverseShell:
                 mm = re.search(rf'\b{k}=("?)([^" ]*)\1', line)
                 if mm:
                     ev[k] = mm.group(2)
+        elif line.startswith("type=PATH") and "path" not in ev:
+            mm = re.search(r'name=("?)([^" ]+)\1', line)
+            if mm:
+                ev["path"] = mm.group(2)
         elif line.startswith("type=SOCKADDR"):
             mm = re.search(r"saddr=([0-9A-Fa-f]+)", line)
             if mm:
@@ -392,6 +396,9 @@ class AuditReverseShell:
         for k in [k for k, v in self.pending.items() if now() - v["t"] > 10]:
             del self.pending[k]
         if ev.get("done") and ev.get("key") == "shell_net" and "saddr" in ev:
+            del self.pending[eid]
+            return ev
+        if ev.get("done") and ev.get("key") == "decoy":
             del self.pending[eid]
             return ev
         return None
@@ -445,9 +452,13 @@ def on_signal(st, signals, kind, info):
             except (OSError, ValueError):
                 pass
     elif kind == "decoy":
-        if info.get("source_ip"):
+        # Chỉ chặn IP đã thử đăng nhập bằng tài khoản mồi. IP tải file mồi qua web thì không tự chặn:
+        # sau reverse proxy / CDN, IP đó có thể là proxy, chặn là cắt toàn bộ web.
+        if info.get("source_ip") and info.get("kind") == "account":
             respond(st, "block_ip", info["source_ip"], "đăng nhập/thử tài khoản mồi", trig)
-        if info.get("user"):
+        # Chỉ khoá user khi biết chắc ai đụng vào (auditd ghi auid). Theo dõi bằng inotify chỉ đoán user,
+        # đoán sai thì khoá nhầm người, nên lúc đó chỉ ghi tín hiệu (vẫn tính vào tương quan để cô lập).
+        if info.get("user") and info.get("reliable"):
             respond(st, "lock_session", info["user"], f"user {info['user']} đụng vào {info.get('target')}", trig)
     kinds = {s["kind"] for s in signals}
     if len(kinds) >= int(C["ISOLATE_MIN_SIGNALS"]):
@@ -493,7 +504,13 @@ def daemon():
                     continue
                 if src == "audit":
                     ev = audit.feed(line)
-                    if ev:
+                    if ev and ev.get("key") == "decoy":
+                        exe = os.path.basename(ev.get("exe", ""))
+                        if exe not in ("wazuh-syscheckd", "wazuh-modulesd", "yara", "inotifywait"):
+                            user = uid_name(ev.get("auid")) if ev.get("auid") not in (None, "4294967295") else uid_name(ev.get("uid"))
+                            on_signal(st, signals, "decoy", {"target": ev.get("path"), "user": user, "process": exe,
+                                                             "kind": "file", "reliable": True})
+                    elif ev:
                         exe = os.path.basename(ev.get("exe", ""))
                         if exe in SHELLS or re.match(r"python3?(\.\d+)?$", exe):
                             ip, port = parse_saddr(ev["saddr"])

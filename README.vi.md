@@ -525,6 +525,7 @@ không cần chờ manager:
 |---|---|---|
 | Reverse shell (shell/netcat/python có socket ra ngoài) | `revshell-watch.sh` (lab), auditd `key=shell_net` (server có `--auditd`) | **Chặn IP** đích (vào + ra) và **khoá phiên** user chạy nó (giết tiến trình, cho tài khoản hết hạn: chặn cả đăng nhập bằng khoá SSH) |
 | Webshell / mã độc | YARA watcher | Ghi nhận để tương quan |
+| File mồi / tài khoản mồi (mục 6.9) | `mini-soc-decoy`, auditd `key=decoy` | Thử tài khoản mồi: **chặn IP** nguồn. Đọc file mồi: **khoá phiên** user nếu auditd biết chắc ai đọc |
 | ≥ 2 loại tín hiệu nghiêm trọng khác nhau trong 10 phút | | **Cô lập máy**: chỉ giữ localhost, manager Wazuh và IP quản trị |
 
 Luôn có rào chắn:
@@ -554,6 +555,54 @@ trả responder về chế độ cũ.
 > Giới hạn: tín hiệu là những gì máy đó tự thấy; reverse shell qua cổng của dịch vụ hợp lệ hay qua máy trung gian trong
 > danh sách loại trừ thì không bị chặn. Chặn IP không hiệu quả với kẻ tấn công đổi IP liên tục. Khoá phiên dựa vào PAM
 > (`usermod --expiredate`), nên dịch vụ không qua PAM vẫn có thể cho đăng nhập.
+
+### 6.9 File mồi và tài khoản mồi (mini-soc-decoy)
+
+`agent/ubuntu/files/mini-soc-decoy.py` đặt vài thứ **không ai hợp lệ cần đụng tới** rồi theo dõi chúng. Vì vậy mỗi lần
+đụng tới là một cảnh báo ít báo nhầm, và không phụ thuộc kẻ tấn công gõ lệnh gì (`cat`, `grep -r`, `tar`, script Python,
+tải qua web… đều chạm vào cùng một file):
+
+| Mồi | Mặc định | Báo gì |
+|---|---|---|
+| File mồi | `/root/.aws/credentials`, `<web root>/.env.backup`, `/var/backups/db-root.cnf` (khoá AWS / mật khẩu DB giả, có mã đánh dấu riêng) | *Mồi - file mồi bị mở hoặc đọc* (high) |
+| Tài khoản mồi | `svc-deploy`, `backup-adm`: đã hết hạn, khoá mật khẩu, shell `nologin`, nên **không thể đăng nhập thật** | *Mồi - đăng nhập bằng tài khoản mồi* (critical) |
+
+Nội dung file mồi trỏ tới tài khoản mồi: kẻ tấn công lấy "mật khẩu tìm được" đi đăng nhập là lộ diện, kèm IP nguồn.
+Script không bao giờ ghi đè file có sẵn; `--remove` gỡ đúng những gì nó đã tạo.
+
+- **Theo dõi**: inotify trên file mồi, đọc `auth.log` cho tài khoản mồi, access log của Apache/nginx cho file mồi trong web
+  root (lấy IP người tải). Không có auditd thì user đã đọc file chỉ là **đoán** (tiến trình còn giữ file, hoặc lệnh vừa
+  chạy có nhắc tới file); đoán không ra thì để trống. Server có `--auditd`: luật `-w <file mồi> -p rwa -k decoy` ghi chính
+  xác user (auid) và chương trình, thêm finding *auditd - file mồi bị đụng tới*.
+- **Phản ứng** (khi responder ở `enforce`): thử tài khoản mồi thì **chặn IP nguồn**; đọc file mồi thì **khoá phiên** user,
+  nhưng chỉ khi auditd cho biết chắc ai đọc. Tải file mồi qua web thì **không tự chặn IP** (sau reverse proxy / CDN, IP đó
+  có thể là proxy). Mọi tín hiệu mồi vẫn được tính vào tương quan để cô lập máy.
+- **Lab**: `debian13` tự tạo mồi lúc khởi động (`LAB_DECOYS=yes` trong `.env`); FIM được cấu hình bỏ qua file mồi.
+
+```bash
+docker compose exec debian13 python3 /usr/local/sbin/mini-soc-decoy --list
+docker compose exec debian13 tail -f /var/log/mini-soc/decoy.json
+```
+
+Đo bằng benchmark (`benchmark/reference/decoy-*.json`), bộ né `holdout/` gồm 3 cách lục mật khẩu mà rule dựa trên dòng lệnh khó bắt:
+
+| Kỹ thuật né | Mồi TẮT | Mồi BẬT |
+|---|---|---|
+| Script Python lục mật khẩu (dòng lệnh không có từ khoá nào) | không bắt | **bắt (high)** |
+| `find -exec cat` gom file cấu hình | bắt | bắt |
+| SSH bằng tài khoản dịch vụ tìm được trong file | không bắt | **bắt (critical)** |
+| **Tổng** | **1/3** | **3/3** |
+
+Mồi bắt đúng 2 trường hợp mà giám sát dòng lệnh bỏ sót, vì chạm vào mồi mới là tín hiệu, không phải câu lệnh.
+
+`tests/run-e2e.sh` có bước riêng: user victim `grep -ri password /var/backups`, attacker tải `/.env.backup` qua web rồi
+thử SSH bằng `svc-deploy`. Kiểm tra: ghi đúng user victim, đúng IP attacker, responder đề xuất chặn IP attacker, và có
+finding cho cả file mồi lẫn tài khoản mồi.
+
+> Báo nhầm đã biết: **sao lưu cả thư mục** chứa file mồi (VD `tar` cả web root, rsync `/root`) cũng đọc file mồi. Trên
+> server có job sao lưu, loại file mồi khỏi bản sao lưu (`tar --exclude=.env.backup`) hoặc dời mồi ra chỗ khác bằng
+> `DECOY_FILES` trong `/etc/mini-soc/decoy.conf`. Lệnh chỉ liệt kê (`ls`, `find -name`) không mở file nên không báo.
+> Kẻ tấn công đã biết có mồi thì có thể né; mồi là một lớp phát hiện thêm, không thay cho các lớp khác.
 
 ---
 

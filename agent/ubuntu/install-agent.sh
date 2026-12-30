@@ -33,6 +33,9 @@
 #   --response off|observe|enforce  phản ứng tự động có giới hạn (mini-soc-responder): chặn IP, khoá phiên,
 #                            cô lập máy khi có tín hiệu tin cậy cao; luôn có danh sách loại trừ (IP quản trị),
 #                            tự hoàn tác sau TTL, giới hạn số lần. Mặc định off. Được nhớ ở /etc/mini-soc/response.conf
+#   --decoys | --no-decoys   file mồi (/root/.aws/credentials, <web root>/.env.backup, /var/backups/db-root.cnf)
+#                            + tài khoản mồi (svc-deploy, backup-adm: hết hạn, khoá mật khẩu, nologin). Mọi lần
+#                            đọc file hay thử đăng nhập đều là cảnh báo. Mặc định tắt; được nhớ.
 #   --reconfigure            chỉ cập nhật cấu hình, không cần token (agent đã đăng ký)
 set -euo pipefail
 
@@ -51,7 +54,7 @@ die()  { printf '\033[1;31m[mini-soc] LỖI:\033[0m %s\n' "$*" >&2; exit 1; }
 TOKEN="${WAZUH_ENROLLMENT_TOKEN:-}"; NAME="$(hostname -s)"; METHOD=apt; PACKAGE=""; VERSION="5.0.0-1"
 MODE=""; ADMIN_IPS=(); UFW=false; UFW_FORCE=false; ALLOW_PORTS=(); F2B=true; YARA=true
 YARA_DIRS=""; YARA_RULES=""; YARA_QUAR=false; KEEP_AR=false; RECONF=false; AUDITD=false; AUDIT_EXEC=all
-RESPONSE=""
+RESPONSE=""; DECOYS=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --token-file) TOKEN="$(tr -d ' \r\n' < "${2:?}")"; shift 2 ;;
@@ -75,7 +78,9 @@ while [ $# -gt 0 ]; do
     --auditd-exec) AUDIT_EXEC="${2:?}"; shift 2 ;;
     --reconfigure) RECONF=true; shift ;;
     --response) RESPONSE="${2:?}"; shift 2 ;;
-    -h|--help) sed -n '2,31p' "$0"; exit 0 ;;
+    --decoys) DECOYS=true; shift ;;
+    --no-decoys) DECOYS=false; shift ;;
+    -h|--help) sed -n '2,41p' "$0"; exit 0 ;;
     *) die "Tham số không hợp lệ: $1 (xem --help)" ;;
   esac
 done
@@ -88,6 +93,8 @@ case "$AUDIT_EXEC" in all|users) ;; *) die "--auditd-exec phải là all hoặc 
 [ -z "$RESPONSE" ] && RESPONSE=$(sed -n 's/^MODE=//p' /etc/mini-soc/response.conf 2>/dev/null | head -1)
 RESPONSE="${RESPONSE:-off}"
 case "$RESPONSE" in off|observe|enforce) ;; *) die "--response phải là off, observe hoặc enforce" ;; esac
+# --decoys được nhớ (mồi đã cài thì giữ, trừ khi --no-decoys)
+[ -z "$DECOYS" ] && { [ -f /var/lib/mini-soc/decoys.json ] && DECOYS=true || DECOYS=false; }
 # --auditd được nhớ: chạy lại (VD --reconfigure) không cần nhắc lại
 [ -f /etc/audit/rules.d/mini-soc.rules ] && AUDITD=true
 [[ "$NAME" =~ ^[A-Za-z0-9._-]+$ ]] || die "Tên agent chỉ được gồm chữ, số, . _ -"
@@ -198,6 +205,7 @@ BLOCK=$(mktemp -p /run mini-soc-block.XXXXXX)   # /run: không nằm trong vùng
   $YARA && printf '  <localfile>\n    <log_format>json</log_format>\n    <location>/var/log/yara/yara.json</location>\n  </localfile>\n'
   $AUDITD && printf '  <localfile>\n    <log_format>audit</log_format>\n    <location>/var/log/audit/audit.log</location>\n  </localfile>\n'
   [ "$RESPONSE" != off ] && printf '  <localfile>\n    <log_format>json</log_format>\n    <location>/var/log/mini-soc/response.json</location>\n  </localfile>\n'
+  $DECOYS && printf '  <localfile>\n    <log_format>json</log_format>\n    <location>/var/log/mini-soc/decoy.json</location>\n  </localfile>\n'
   cat <<'XML'
   <localfile>
     <log_format>full_command</log_format>
@@ -237,6 +245,10 @@ XML
   for d in "${WEB_ROOTS[@]}"; do
     printf '    <directories realtime="yes" check_all="yes" report_changes="yes">%s</directories>\n' "$d"
   done
+  # FIM đọc file để tính hash: phải bỏ qua file mồi, nếu không mỗi lần quét đều tự kích hoạt mồi
+  if $DECOYS; then
+    printf '    <ignore type="sregex">%s</ignore>\n' "$(python3 "$FILES/mini-soc-decoy.py" --paths | sed 's/^/^/; s/$/$/' | paste -sd'|')"
+  fi
   echo "  </syscheck>"
   echo "</ossec_config>"
   echo "$MARK_END"
@@ -350,6 +362,22 @@ if $YARA; then
 fi
 install -m 644 "$FILES/logrotate-mini-soc" /etc/logrotate.d/mini-soc
 
+# ─────────────────────────── 4a) file mồi + tài khoản mồi (--decoys) ───────────────────────────
+if $DECOYS; then
+  info "Cài file mồi + tài khoản mồi..."
+  command -v inotifywait >/dev/null || { apt_update_once; apt_install inotify-tools python3; }
+  install -m 755 "$FILES/mini-soc-decoy.py" /usr/local/sbin/mini-soc-decoy
+  install -m 644 "$FILES/mini-soc-decoy.service" /etc/systemd/system/mini-soc-decoy.service
+  python3 /usr/local/sbin/mini-soc-decoy --install
+  mkdir -p /var/log/mini-soc; touch /var/log/mini-soc/decoy.json
+  systemctl daemon-reload; systemctl enable mini-soc-decoy >/dev/null 2>&1; systemctl restart mini-soc-decoy
+elif [ -f /var/lib/mini-soc/decoys.json ]; then
+  info "Gỡ file mồi + tài khoản mồi (--no-decoys)..."
+  systemctl disable --now mini-soc-decoy >/dev/null 2>&1 || true
+  python3 /usr/local/sbin/mini-soc-decoy --remove || true
+  rm -f /etc/systemd/system/mini-soc-decoy.service /usr/local/sbin/mini-soc-decoy
+fi
+
 # ─────────────────────────── 4b) auditd (chỉ khi --auditd) ───────────────────────────
 if $AUDITD; then
   info "Cấu hình auditd (execve: $AUDIT_EXEC)..."
@@ -373,6 +401,11 @@ import sys
 tpl, out, ex, net = sys.argv[1:]
 open(out, "w").write(open(tpl).read().replace("@@EXEC_RULES@@", ex).replace("@@NET_RULES@@", net.rstrip("\n")))
 PY
+  # file mồi: auditd cho biết chính xác user (auid) và chương trình đã đọc
+  if $DECOYS; then
+    python3 /usr/local/sbin/mini-soc-decoy --paths | while read -r f; do
+      echo "-w $f -p rwa -k decoy"; done >> /etc/audit/rules.d/mini-soc.rules
+  fi
   chmod 640 /etc/audit/rules.d/mini-soc.rules
   systemctl enable auditd >/dev/null 2>&1 || true
   if systemctl restart auditd 2>/dev/null && augenrules --load >/dev/null 2>&1 && auditctl -l | grep -q 'key=exec'; then
@@ -468,6 +501,7 @@ cat <<EOF
   YARA:            $($YARA && echo "bật, theo dõi: $(. /etc/default/mini-soc-yara; echo "$YARA_WATCH_DIRS")" || echo tắt)
   auditd:          $($AUDITD && echo "bật (execve: $AUDIT_EXEC)" || echo tắt)
   Active response: $($KEEP_AR && echo bật || echo tắt)
+  File mồi:        $($DECOYS && echo "bật ($(python3 /usr/local/sbin/mini-soc-decoy --paths | paste -sd' ')), tài khoản mồi svc-deploy backup-adm" || echo tắt)
   Phản ứng tự động: $RESPONSE$( [ "$RESPONSE" != off ] && echo " (TTL chặn $(sed -n 's/^BLOCK_TTL=//p' /etc/mini-soc/response.conf)s, loại trừ thêm /etc/mini-soc/admin-ips)")
   UFW:             $(command -v ufw >/dev/null && ufw status | head -1 || echo 'chưa cài')
 Kiểm tra đường đi cảnh báo: sudo $HERE/selftest.sh

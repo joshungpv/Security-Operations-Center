@@ -34,7 +34,7 @@ gán cho kỹ thuật theo thời điểm sự kiện (`event.start`, nếu khô
   vì Fail2Ban sẽ chặn attacker). Kiểu chạy (`executor`):
   `attacker` (từ container attacker), `victim-user` / `victim-www` / `victim-root` (chạy tại chỗ trên máy
   nạn nhân như Atomic Red Team, giả định kẻ tấn công đã vào được với quyền đó).
-- `holdout/` : 12 **biến thể né** của cùng các kỹ thuật nhưng làm cách khác (reverse shell bằng Python, xoá log
+- `holdout/` : 15 **biến thể né** của cùng các kỹ thuật nhưng làm cách khác (reverse shell bằng Python, xoá log
   bằng chuyển hướng của shell thay vì `truncate`, `install -m 4755` thay vì `chmod`...). Không bao giờ viết luật
   bằng cách nhìn bộ này; chạy với `--catalogue holdout` để xem bộ luật có tổng quát hay chỉ học vẹt bộ chính.
 - `noise-filters.txt` : finding do chính hệ thống giám sát tự sinh ra (ví dụ file tạm của Wazuh agent trong `/tmp`).
@@ -93,4 +93,4 @@ Cột đầu là mốc, các cột sau ghi chênh lệch (▲ tốt hơn, ▼ k�
    So **tỉ lệ** (phủ, báo nhầm, kỹ thuật nào bắt được) giữa các máy; so **RAM/độ trễ** chỉ trên cùng máy.
 6. Gộp các thay đổi thắng vào một PR và đo lại tổ hợp, vì hai thay đổi tốt riêng lẻ có thể ảnh hưởng nhau.
 
-`reference/` giữ kết quả tham chiếu (cấu hình máy và commit nằm trong file): `main-75670c4*` là main trước khi có FIM `/etc` và giám sát dòng lệnh, `main-with-execmon*` là main có cả hai. `prod-*` là các lượt đo bản production trên máy Ubuntu thật ([`prod/`](prod/README.vi.md)).
+`reference/` giữ kết quả tham chiếu (cấu hình máy và commit nằm trong file): `main-75670c4*` là main trước khi có FIM `/etc` và giám sát dòng lệnh, `main-with-execmon*` là main có cả hai. `prod-*` là các lượt đo bản production trên máy Ubuntu thật ([`prod/`](prod/README.vi.md)). `decoy-*`: tác dụng của file mồi / tài khoản mồi (README mục 6.9) trên 3 biến thể né lục mật khẩu của `holdout/` (`decoy-on-holdout` 3/3 so với `decoy-off-holdout` 1/3) và một báo nhầm đã biết (`decoy-benign-fp`: job sao lưu tar cả thư mục có file mồi).

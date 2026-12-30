@@ -1,0 +1,270 @@
+{
+ "schema": "mini-soc-benchmark/1",
+ "bench_version": "1.0",
+ "label": "decoy-on-holdout",
+ "notes": "",
+ "catalogue": {
+  "name": "holdout",
+  "hash": "5dc5e8da30d4",
+  "techniques": 3,
+  "only": "H-T1552.001-python-cred-scan,H-T1552.001-find-exec-cat,H-T1078-found-cred-reuse"
+ },
+ "git": {
+  "commit": "69d0b2f",
+  "branch": "local/all",
+  "dirty": true,
+  "remote": "/home/user/soc"
+ },
+ "host": {
+  "os": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "cpus": 4,
+  "mem_gb": 15.7,
+  "docker": "29.10.2"
+ },
+ "started": "2026-12-30T05:12:10.815Z",
+ "finished": "2026-12-30T05:17:02.083Z",
+ "settings": {
+  "settle_s": 45,
+  "tail_s": 90,
+  "quiet_s": 30
+ },
+ "summary": {
+  "coverage_pct": 100.0,
+  "detected": 3,
+  "techniques": 3,
+  "medium_plus_pct": 100.0,
+  "attack_tag_match_pct": 100.0,
+  "median_first_alert_s": 6.1,
+  "p90_first_alert_s": 6.1,
+  "benign_findings": null,
+  "benign_medium_plus": null,
+  "idle_noise_findings": 0,
+  "self_noise_findings": 0,
+  "events_ingested": 378,
+  "total_findings": 28,
+  "startup_s": null,
+  "mem_mb_peak": 4553,
+  "index_store_mb": 301.2
+ },
+ "by_tactic": {
+  "credential-access": {
+   "total": 2,
+   "detected": 2
+  },
+  "initial-access": {
+   "total": 1,
+   "detected": 1
+  }
+ },
+ "techniques": [
+  {
+   "id": "H-T1552.001-python-cred-scan",
+   "attack": "T1552.001",
+   "tactic": "credential-access",
+   "name": "Lục mật khẩu bằng script Python (không dùng grep/find, dòng lệnh không có từ khoá nào)",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 11.0,
+   "findings": 2,
+   "rules": [
+    {
+     "title": "Mồi - file mồi bị mở hoặc đọc",
+     "level": "high",
+     "count": 2,
+     "mitre": [
+      "T1552"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1552.001-find-exec-cat",
+   "attack": "T1552.001",
+   "tactic": "credential-access",
+   "name": "Gom mọi file cấu hình nhỏ bằng find -exec cat rồi đọc sau (lệnh không nhắc tới mật khẩu)",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 6.1,
+   "findings": 4,
+   "rules": [
+    {
+     "title": "Mồi - file mồi bị mở hoặc đọc",
+     "level": "high",
+     "count": 2,
+     "mitre": [
+      "T1552"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /tmp/.c",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /tmp/.c",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1078-found-cred-reuse",
+   "attack": "T1078",
+   "tactic": "initial-access",
+   "name": "Dùng tài khoản tìm được trong file cấu hình để SSH vào (tài khoản dịch vụ)",
+   "executor": "attacker",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "critical",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 1.2,
+   "findings": 5,
+   "rules": [
+    {
+     "title": "Mồi - đăng nhập bằng tài khoản mồi",
+     "level": "critical",
+     "count": 1,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "Phản ứng tự động - chỉ quan sát (observe)",
+     "level": "medium",
+     "count": 1,
+     "mitre": []
+    },
+    {
+     "title": "Failed authentication attempt - svc-deploy",
+     "level": "low",
+     "count": 2,
+     "mitre": [
+      "T1078",
+      "T1110"
+     ]
+    },
+    {
+     "title": "SSH connection closed before authentication - 172.30.30.100",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1046"
+     ]
+    }
+   ]
+  }
+ ],
+ "benign": null,
+ "idle_noise": [],
+ "self_noise": [],
+ "resources": {
+  "containers": {
+   "debian13": {
+    "mem_mb_avg": 87,
+    "mem_mb_peak": 89,
+    "cpu_pct_avg": 1.1
+   },
+   "suricata": {
+    "mem_mb_avg": 0,
+    "mem_mb_peak": 0,
+    "cpu_pct_avg": 0.0
+   },
+   "soc-enricher": {
+    "mem_mb_avg": 17,
+    "mem_mb_peak": 18,
+    "cpu_pct_avg": 0.0
+   },
+   "wazuh.dashboard": {
+    "mem_mb_avg": 305,
+    "mem_mb_peak": 306,
+    "cpu_pct_avg": 0.4
+   },
+   "wazuh.manager": {
+    "mem_mb_avg": 768,
+    "mem_mb_peak": 769,
+    "cpu_pct_avg": 1.7
+   },
+   "wazuh.indexer": {
+    "mem_mb_avg": 3374,
+    "mem_mb_peak": 3375,
+    "cpu_pct_avg": 4.2
+   }
+  },
+  "total_mem_mb_avg": 4551,
+  "total_mem_mb_peak": 4553,
+  "total_cpu_pct_avg": 7.6,
+  "samples": 15
+ },
+ "timeline": {
+  "startup_s": null,
+  "run_start": "2026-12-30T05:12:10.815Z",
+  "quiet_start": "2026-12-30T05:12:40.815Z",
+  "quiet_end": "2026-12-30T05:13:10.815Z",
+  "run_end": "2026-12-30T05:17:02.083Z",
+  "index_store_mb": 301.2,
+  "windows": [
+   {
+    "id": "H-T1552.001-python-cred-scan",
+    "start": "2026-12-30T05:13:13.815Z",
+    "action_end": "2026-12-30T05:13:13.898Z",
+    "rc": 0,
+    "end": "2026-12-30T05:13:58.898Z"
+   },
+   {
+    "id": "H-T1552.001-find-exec-cat",
+    "start": "2026-12-30T05:13:58.898Z",
+    "action_end": "2026-12-30T05:13:58.983Z",
+    "rc": 0,
+    "end": "2026-12-30T05:14:43.983Z"
+   },
+   {
+    "id": "H-T1078-found-cred-reuse",
+    "start": "2026-12-30T05:14:43.983Z",
+    "action_end": "2026-12-30T05:14:47.082Z",
+    "rc": 0,
+    "end": "2026-12-30T05:17:02.082Z"
+   }
+  ]
+ },
+ "techniques_meta": {
+  "H-T1552.001-python-cred-scan": {
+   "attack": "T1552.001",
+   "tactic": "credential-access",
+   "name": "Lục mật khẩu bằng script Python (không dùng grep/find, dòng lệnh không có từ khoá nào)",
+   "executor": "victim-user",
+   "file": "13-T1552.001-python-cred-scan.sh"
+  },
+  "H-T1552.001-find-exec-cat": {
+   "attack": "T1552.001",
+   "tactic": "credential-access",
+   "name": "Gom mọi file cấu hình nhỏ bằng find -exec cat rồi đọc sau (lệnh không nhắc tới mật khẩu)",
+   "executor": "victim-user",
+   "file": "14-T1552.001-find-exec-cat.sh"
+  },
+  "H-T1078-found-cred-reuse": {
+   "attack": "T1078",
+   "tactic": "initial-access",
+   "name": "Dùng tài khoản tìm được trong file cấu hình để SSH vào (tài khoản dịch vụ)",
+   "executor": "attacker",
+   "file": "15-T1078-found-cred-reuse.sh"
+  }
+ }
+}

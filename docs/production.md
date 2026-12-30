@@ -195,6 +195,7 @@ sudo rm /tmp/web-01.token
 | `--no-fail2ban`, `--no-yara` | Skip that component |
 | `--method apt` / `deb` / `bundle` | How the agent is installed (below) |
 | `--response off\|observe\|enforce` | Bounded automated response (default off, see section 8) |
+| `--decoys` / `--no-decoys` | Decoy files + decoy accounts (default off, see section 8) |
 | `--reconfigure` | Update configuration only (change mode, add auditd...), no token needed |
 
 The script is idempotent: later runs only update the configuration and keep the agent's identity.
@@ -246,6 +247,15 @@ isolate the host. Watch the *Phản ứng tự động - chỉ quan sát* findin
 `--reconfigure --response enforce`. The exclusion list (IPs in `/etc/mini-soc/admin-ips`, the manager, localhost, root and
 admins), automatic-undo TTLs and rate limits live in `/etc/mini-soc/response.conf`. Undo every block/lock at once:
 `sudo systemctl stop mini-soc-responder`. Details: [README section 6.8](../README.md).
+
+### Decoy files and decoy accounts (optional, off by default)
+
+`install-agent.sh --decoys` creates 3 decoy files (`/root/.aws/credentials`, `/var/www/html/.env.backup` if there is a web
+root, `/var/backups/db-root.cnf`) and 2 decoy accounts that cannot log in (`svc-deploy`, `backup-adm`), runs the
+`mini-soc-decoy` service, makes FIM ignore the decoys and (with `--auditd`) adds a `key=decoy` audit rule. Reading a decoy
+file: high alert; trying a decoy account: critical. **Before enabling it**, check your backup jobs: backing up a whole
+directory that holds a decoy will alert; exclude the decoy from the backup or move it with `DECOY_FILES` in
+`/etc/mini-soc/decoy.conf`. Remove: `--reconfigure --no-decoys`. Details: [README section 6.9](../README.md).
 
 ## 9. What is monitored on each server
 
