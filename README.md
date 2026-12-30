@@ -537,6 +537,46 @@ root can remove `/etc/ld.so.preload`.
 > auditd (production mode ships `agent/ubuntu/files/auditd-mini-soc.rules.tpl`), which a user-space preload cannot
 > hide from.
 
+### 6.8 Bounded automated response (mini-soc-responder)
+
+`agent/ubuntu/files/mini-soc-responder.py` runs on the monitored host itself (lab: `debian13`; real servers: installed with
+`install-agent.sh --response`). It reads high-confidence signals **written on that host** and acts within seconds,
+without waiting for the manager:
+
+| Signal | Source | Action |
+|---|---|---|
+| Reverse shell (shell/netcat/python with an outbound socket) | `revshell-watch.sh` (lab), auditd `key=shell_net` (servers with `--auditd`) | **Block** the destination IP (in + out) and **lock the session** of the user running it (kill its processes, expire the account: also blocks SSH key logins) |
+| Webshell / malware | YARA watcher | Recorded for correlation |
+| ≥ 2 different kinds of severe signal within 10 minutes | | **Isolate the host**: keep only localhost, the Wazuh manager and admin IPs |
+
+Guardrails are always on:
+
+- **Exclusion list**: IPs in `/etc/mini-soc/admin-ips` (install-agent.sh adds the installing SSH session's IP and every
+  `--admin-ip`), `EXCLUDE_IPS`, the manager, localhost, the host's own IPs; `root`, system accounts and admins
+  (`sudo`/`admin`/`wheel` groups, unless `LOCK_ADMINS=yes`) are never locked.
+- **Automatic undo** after a TTL (defaults: block 15 min, lock 15 min, isolate 10 min), even across responder restarts;
+  `systemctl stop mini-soc-responder` or `mini-soc-responder --revert-all` removes everything at once.
+- **Rate limits**: at most `MAX_ACTIONS_PER_HOUR` (10) actions per hour, at most `MAX_ISOLATE_PER_DAY` (1) isolation per day.
+- **Every decision is logged** (done, observe only, skipped with the reason, undone, failed) to `/var/log/mini-soc/response.json`;
+  Wazuh turns them into *Phản ứng tự động - …* findings (isolate: critical; block / lock: high), so Telegram/email get them too.
+- **Modes**: `off` | `observe` (log what it would do) | `enforce`. The lab defaults to `observe` (`LAB_RESPONSE_MODE` in
+  `.env`) so later attack scenarios are not cut off; real servers default to `off`.
+
+```bash
+docker compose exec debian13 python3 /usr/local/sbin/mini-soc-responder --status       # what is blocked/locked now
+docker compose exec debian13 python3 /usr/local/sbin/mini-soc-responder --revert-all   # undo everything now
+# try one action (still goes through exclusions + limits):
+docker compose exec -e MINISOC_MODE=enforce debian13 python3 /usr/local/sbin/mini-soc-responder --test block_ip 172.30.30.100 --ttl 60
+```
+
+`tests/run-e2e.sh` has a dedicated stage: switch to `enforce` with a 45 s TTL, run a reverse shell, check that the attacker
+IP is blocked and victim locked, that the manager IP is excluded, that everything is undone after the TTL, that isolation cuts
+the attacker but keeps the path to the manager, then put the responder back in its previous mode.
+
+> Limits: the signals are what that host sees by itself; a reverse shell over a legitimate service port or through a relay in
+> the exclusion list is not blocked. IP blocking does little against attackers rotating IPs. Session locking relies on PAM
+> (`usermod --expiredate`), so services that bypass PAM may still let someone in.
+
 ---
 
 ## 7. Integrations: VirusTotal, OTX, LLM, Telegram/email, Shuffle → Jira

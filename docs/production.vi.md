@@ -195,6 +195,7 @@ sudo rm /tmp/web-01.token
 | `--yara-quarantine` | Cách ly file khớp rule YARA vào `/var/quarantine` |
 | `--no-fail2ban`, `--no-yara` | Bỏ thành phần tương ứng |
 | `--method apt` / `deb` / `bundle` | Cách cài agent (xem dưới) |
+| `--response off\|observe\|enforce` | Phản ứng tự động có giới hạn (mặc định off, xem mục 8) |
 | `--reconfigure` | Chỉ cập nhật cấu hình (đổi mode, thêm auditd...) mà không cần token |
 
 Chạy lại script bao nhiêu lần cũng được: lần sau chỉ cập nhật cấu hình, giữ nguyên danh tính agent.
@@ -237,6 +238,14 @@ Kết quả mong đợi: 4 dòng `PASS` (YARA, FIM, SSH, Fail2Ban).
 4. Gỡ chặn nhầm: `sudo fail2ban-client unban <IP>` (hoặc `unban --all`).
 
 Luôn giữ **console của nhà cung cấp** (hoặc KVM/iLO với máy vật lý) để vào được server nếu lỡ tự chặn mình.
+
+### Phản ứng tự động có giới hạn (tuỳ chọn, mặc định tắt)
+
+`install-agent.sh --response observe` cài `mini-soc-responder`: khi thấy reverse shell (cần `--auditd`) nó **ghi lại** việc
+sẽ chặn IP đích và khoá phiên user; nhiều loại tín hiệu nghiêm trọng cùng lúc thì ghi việc sẽ cô lập máy. Xem các finding
+*Phản ứng tự động - chỉ quan sát* vài tuần, rồi mới chuyển `--reconfigure --response enforce`. Danh sách loại trừ (IP trong
+`/etc/mini-soc/admin-ips`, IP manager, localhost, root và quản trị viên), TTL tự hoàn tác, giới hạn số lần nằm trong
+`/etc/mini-soc/response.conf`. Gỡ ngay mọi chặn/khoá: `sudo systemctl stop mini-soc-responder`. Chi tiết: [README mục 6.8](../README.vi.md).
 
 ## 9. Mỗi server được giám sát những gì
 

@@ -195,6 +195,12 @@ services:
       - TZ=${TZ:-Asia/Ho_Chi_Minh}
       # Mật khẩu tài khoản "victim" (yếu cố ý về vai trò, nhưng sinh ngẫu nhiên bởi scripts/setup.sh)
       - VICTIM_PASSWORD=${VICTIM_PASSWORD:-}
+      # Phản ứng tự động (mini-soc-responder): observe = chỉ ghi điều sẽ làm (mặc định trong lab, để các
+      # kịch bản tấn công sau không bị chặn giữa chừng); enforce = chặn IP / khoá phiên / cô lập thật.
+      - MINISOC_MODE=${LAB_RESPONSE_MODE:-observe}
+      - MINISOC_BLOCK_TTL=${LAB_RESPONSE_TTL:-300}
+      - MINISOC_LOCK_TTL=${LAB_RESPONSE_TTL:-300}
+      - MINISOC_ISOLATE_TTL=${LAB_RESPONSE_TTL:-300}
     # Máy nạn nhân cố ý yếu: KHÔNG mở ra Internet. Mặc định chỉ nghe trên 127.0.0.1.
     ports:
       - "${LAB_BIND_ADDRESS:-127.0.0.1}:${TARGET_HTTP_PORT:-8080}:80"
@@ -204,6 +210,7 @@ services:
       - debian13-ossec-etc:/var/ossec/etc
       - suricata-logs:/var/log/suricata:ro
       - ./yara/rules.yar:/etc/yara/rules.yar:ro
+      - ./agent/ubuntu/files/mini-soc-responder.py:/usr/local/sbin/mini-soc-responder:ro
     # Chỉ ở mạng agent (nói chuyện với manager) và mạng lab (nhận tấn công);
     # KHÔNG ở mạng backend nên không chạm được indexer/dashboard.
     networks:

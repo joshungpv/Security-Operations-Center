@@ -1,0 +1,14 @@
+[Unit]
+Description=mini-SOC responder (phản ứng tự động có giới hạn, tự hoàn tác)
+After=network.target wazuh-agent.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/sbin/mini-soc-responder
+# Hoàn tác mọi hành động còn hiệu lực khi dừng service (systemctl stop = nút khẩn cấp)
+ExecStopPost=/usr/bin/python3 /usr/local/sbin/mini-soc-responder --revert-all
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

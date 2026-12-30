@@ -194,6 +194,7 @@ sudo rm /tmp/web-01.token
 | `--yara-quarantine` | Move YARA matches to `/var/quarantine` |
 | `--no-fail2ban`, `--no-yara` | Skip that component |
 | `--method apt` / `deb` / `bundle` | How the agent is installed (below) |
+| `--response off\|observe\|enforce` | Bounded automated response (default off, see section 8) |
 | `--reconfigure` | Update configuration only (change mode, add auditd...), no token needed |
 
 The script is idempotent: later runs only update the configuration and keep the agent's identity.
@@ -236,6 +237,15 @@ Expected: 4 `PASS` lines (YARA, FIM, SSH, Fail2Ban).
 4. Unblock a mistake: `sudo fail2ban-client unban <IP>` (or `unban --all`).
 
 Always keep your **provider's console** (or KVM/iLO for physical machines) at hand in case you lock yourself out.
+
+### Bounded automated response (optional, off by default)
+
+`install-agent.sh --response observe` installs `mini-soc-responder`: on a reverse shell (needs `--auditd`) it **logs** that it
+would block the destination IP and lock the user's session; on several kinds of severe signal at once it logs that it would
+isolate the host. Watch the *Phản ứng tự động - chỉ quan sát* findings for a few weeks before switching to
+`--reconfigure --response enforce`. The exclusion list (IPs in `/etc/mini-soc/admin-ips`, the manager, localhost, root and
+admins), automatic-undo TTLs and rate limits live in `/etc/mini-soc/response.conf`. Undo every block/lock at once:
+`sudo systemctl stop mini-soc-responder`. Details: [README section 6.8](../README.md).
 
 ## 9. What is monitored on each server
 

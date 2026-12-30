@@ -87,11 +87,16 @@ for pid in glob.glob("/proc/[0-9]*"):
         cmdline = open(pid + "/cmdline").read().replace("\x00", " ").strip()
     except OSError:
         cmdline = comm
+    try:
+        import pwd
+        user = pwd.getpwuid(os.stat(pid).st_uid).pw_name
+    except (OSError, KeyError):
+        user = None
     hits.append({
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "program": "revshell", "host": host,
         "revshell": {"pid": int(p), "process": comm, "cmdline": cmdline[:300],
-                     "dest_ip": ip, "dest_port": port, "action": "detected"},
+                     "dest_ip": ip, "dest_port": port, "user": user, "action": "detected"},
     })
 
 if hits:

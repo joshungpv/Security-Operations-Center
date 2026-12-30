@@ -20,7 +20,7 @@
       "metadata": {
         "title": "mini-SOC JSON root decoder",
         "author": "mini-soc lab",
-        "description": "Root decoder: chỉ nhận file JSON của YARA và Fail2Ban, parse JSON vào _tmp_json.",
+        "description": "Root decoder: chỉ nhận file JSON của các công cụ mini-SOC (YARA, Fail2Ban, execmon, revshell, responder), parse JSON vào _tmp_json.",
         "module": "mini-soc",
         "references": [],
         "versions": [
@@ -29,7 +29,7 @@
       },
       "check": [
         {
-          "wazuh.protocol.location": "regex_match('^/var/log/(yara|fail2ban|execmon|revshell)/[a-z0-9_-]+[.]json$')"
+          "wazuh.protocol.location": "regex_match('^/var/log/(yara|fail2ban|execmon|revshell|mini-soc)/[a-z0-9_-]+[.]json$')"
         }
       ],
       "normalize": [
@@ -310,6 +310,64 @@
             },
             {
               "user.id": "$_tmp_json.user.id"
+            },
+            {
+              "host.hostname": "$_tmp_json.host"
+            },
+            {
+              "_tmp_json": "delete()"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "decoder/mini-soc-response/0",
+      "enabled": true,
+      "parents": [
+        "decoder/mini-soc-json/0"
+      ],
+      "metadata": {
+        "title": "mini-SOC responder",
+        "author": "mini-soc",
+        "description": "Quyết định của phản ứng tự động (mini-soc-responder): chặn IP, khoá phiên, cô lập, hoàn tác, bỏ qua.",
+        "module": "response",
+        "references": [],
+        "versions": [
+          "Wazuh 5.*"
+        ]
+      },
+      "check": [
+        {
+          "_tmp_json.program": "string_eq(\"mini-soc-response\")"
+        }
+      ],
+      "normalize": [
+        {
+          "map": [
+            {
+              "event.kind": "alert"
+            },
+            {
+              "event.category": "array_append(intrusion_detection)"
+            },
+            {
+              "event.type": "array_append(info)"
+            },
+            {
+              "event.dataset": "response"
+            },
+            {
+              "event.action": "$_tmp_json.response.action"
+            },
+            {
+              "event.outcome": "$_tmp_json.response.result"
+            },
+            {
+              "event.reason": "$_tmp_json.response.reason"
+            },
+            {
+              "rule.name": "$_tmp_json.response.target"
             },
             {
               "host.hostname": "$_tmp_json.host"
@@ -1270,6 +1328,187 @@
           ]
         }
       }
+    },
+    {
+      "metadata": {
+        "title": "Phản ứng tự động - đã chặn IP",
+        "author": "mini-soc",
+        "description": "mini-soc-responder đã chặn một IP (vào và ra) vì tín hiệu tin cậy cao (reverse shell, tài khoản mồi). Tự gỡ sau TTL.",
+        "references": [
+          "https://github.com/joshungpv/Security-Operations-Center"
+        ]
+      },
+      "sigma_id": "b2d4e6f8-1a3c-4e5f-8b7a-9c0d1e2f3b50",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "response",
+          "event.action": "block_ip",
+          "event.outcome": "done"
+        }
+      },
+      "tags": []
+    },
+    {
+      "metadata": {
+        "title": "Phản ứng tự động - đã khoá phiên user",
+        "author": "mini-soc",
+        "description": "mini-soc-responder đã đóng phiên và cho tài khoản hết hạn tạm thời. Tự mở lại sau TTL.",
+        "references": [
+          "https://github.com/joshungpv/Security-Operations-Center"
+        ]
+      },
+      "sigma_id": "b2d4e6f8-1a3c-4e5f-8b7a-9c0d1e2f3b51",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "response",
+          "event.action": "lock_session",
+          "event.outcome": "done"
+        }
+      },
+      "tags": []
+    },
+    {
+      "metadata": {
+        "title": "Phản ứng tự động - đã cô lập máy",
+        "author": "mini-soc",
+        "description": "mini-soc-responder đã cô lập máy khỏi mạng (chỉ giữ manager, localhost và IP quản trị) vì nhiều tín hiệu nghiêm trọng cùng lúc. Tự gỡ sau TTL.",
+        "references": [
+          "https://github.com/joshungpv/Security-Operations-Center"
+        ]
+      },
+      "sigma_id": "b2d4e6f8-1a3c-4e5f-8b7a-9c0d1e2f3b52",
+      "enabled": true,
+      "status": "experimental",
+      "level": "critical",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "response",
+          "event.action": "isolate",
+          "event.outcome": "done"
+        }
+      },
+      "tags": []
+    },
+    {
+      "metadata": {
+        "title": "Phản ứng tự động - chỉ quan sát (observe)",
+        "author": "mini-soc",
+        "description": "Chế độ observe: responder ghi lại hành động lẽ ra sẽ làm, không thực hiện.",
+        "references": [
+          "https://github.com/joshungpv/Security-Operations-Center"
+        ]
+      },
+      "sigma_id": "b2d4e6f8-1a3c-4e5f-8b7a-9c0d1e2f3b53",
+      "enabled": true,
+      "status": "experimental",
+      "level": "medium",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "response",
+          "event.outcome": "observe"
+        }
+      },
+      "tags": []
+    },
+    {
+      "metadata": {
+        "title": "Phản ứng tự động - bỏ qua vì loại trừ hoặc giới hạn",
+        "author": "mini-soc",
+        "description": "Responder không hành động: mục tiêu nằm trong danh sách loại trừ, hành động chưa bật hoặc đã vượt giới hạn số lần.",
+        "references": [
+          "https://github.com/joshungpv/Security-Operations-Center"
+        ]
+      },
+      "sigma_id": "b2d4e6f8-1a3c-4e5f-8b7a-9c0d1e2f3b54",
+      "enabled": true,
+      "status": "experimental",
+      "level": "medium",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "response",
+          "event.outcome": "skipped"
+        }
+      },
+      "tags": []
+    },
+    {
+      "metadata": {
+        "title": "Phản ứng tự động - lỗi khi thực hiện hoặc hoàn tác",
+        "author": "mini-soc",
+        "description": "Responder không thực hiện / hoàn tác được hành động: kiểm tra ngay trên máy (iptables, usermod).",
+        "references": [
+          "https://github.com/joshungpv/Security-Operations-Center"
+        ]
+      },
+      "sigma_id": "b2d4e6f8-1a3c-4e5f-8b7a-9c0d1e2f3b55",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "response",
+          "event.outcome": [
+            "failed",
+            "revert_failed"
+          ]
+        }
+      },
+      "tags": []
+    },
+    {
+      "metadata": {
+        "title": "Phản ứng tự động - đã hoàn tác",
+        "author": "mini-soc",
+        "description": "Hành động tự động đã được gỡ (hết TTL hoặc --revert-all).",
+        "references": [
+          "https://github.com/joshungpv/Security-Operations-Center"
+        ]
+      },
+      "sigma_id": "b2d4e6f8-1a3c-4e5f-8b7a-9c0d1e2f3b56",
+      "enabled": true,
+      "status": "experimental",
+      "level": "low",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "response",
+          "event.outcome": "reverted"
+        }
+      },
+      "tags": []
     }
   ]
 }

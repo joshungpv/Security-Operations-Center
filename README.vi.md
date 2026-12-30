@@ -515,6 +515,46 @@ có hoạt động bình thường, RAM không đổi; số sự kiện vào ind
 > snoopy hợp cho lab chạy trong container. Trên server thật nên dùng auditd ghi `execve` ở mức kernel (chế độ production
 > có sẵn `agent/ubuntu/files/auditd-mini-soc.rules.tpl`), thứ mà một thư viện nạp ở user-space không che được.
 
+### 6.8 Phản ứng tự động có giới hạn (mini-soc-responder)
+
+`agent/ubuntu/files/mini-soc-responder.py` chạy ngay trên máy được giám sát (lab: `debian13`; server thật: cài bằng
+`install-agent.sh --response`). Nó đọc các tín hiệu tin cậy cao **ghi trên chính máy đó** rồi hành động trong vài giây,
+không cần chờ manager:
+
+| Tín hiệu | Nguồn | Hành động |
+|---|---|---|
+| Reverse shell (shell/netcat/python có socket ra ngoài) | `revshell-watch.sh` (lab), auditd `key=shell_net` (server có `--auditd`) | **Chặn IP** đích (vào + ra) và **khoá phiên** user chạy nó (giết tiến trình, cho tài khoản hết hạn: chặn cả đăng nhập bằng khoá SSH) |
+| Webshell / mã độc | YARA watcher | Ghi nhận để tương quan |
+| ≥ 2 loại tín hiệu nghiêm trọng khác nhau trong 10 phút | | **Cô lập máy**: chỉ giữ localhost, manager Wazuh và IP quản trị |
+
+Luôn có rào chắn:
+
+- **Danh sách loại trừ**: IP trong `/etc/mini-soc/admin-ips` (install-agent.sh tự thêm IP phiên SSH lúc cài và mọi
+  `--admin-ip`), `EXCLUDE_IPS`, IP manager, localhost, IP của chính máy; user `root`, tài khoản hệ thống và quản trị viên
+  (nhóm `sudo`/`admin`/`wheel`, trừ khi `LOCK_ADMINS=yes`) không bao giờ bị khoá.
+- **Tự hoàn tác** sau TTL (mặc định chặn 15 phút, khoá 15 phút, cô lập 10 phút), kể cả khi responder khởi động lại;
+  `systemctl stop mini-soc-responder` hoặc `mini-soc-responder --revert-all` gỡ ngay mọi thứ.
+- **Giới hạn số lần**: tối đa `MAX_ACTIONS_PER_HOUR` (10) hành động/giờ, cô lập tối đa `MAX_ISOLATE_PER_DAY` (1) lần/ngày.
+- **Ghi lại mọi quyết định** (đã làm, chỉ quan sát, bỏ qua và lý do, hoàn tác, lỗi) vào `/var/log/mini-soc/response.json`;
+  Wazuh biến chúng thành finding *Phản ứng tự động - …* (cô lập: critical; chặn / khoá: high), nên Telegram/email cũng nhận được.
+- **Chế độ**: `off` | `observe` (chỉ ghi điều sẽ làm) | `enforce`. Lab mặc định `observe` (`LAB_RESPONSE_MODE` trong
+  `.env`) để các kịch bản tấn công sau không bị chặn giữa chừng; server thật mặc định `off`.
+
+```bash
+docker compose exec debian13 python3 /usr/local/sbin/mini-soc-responder --status       # đang chặn/khoá gì
+docker compose exec debian13 python3 /usr/local/sbin/mini-soc-responder --revert-all   # gỡ hết ngay
+# thử một hành động (vẫn qua loại trừ + giới hạn):
+docker compose exec -e MINISOC_MODE=enforce debian13 python3 /usr/local/sbin/mini-soc-responder --test block_ip 172.30.30.100 --ttl 60
+```
+
+`tests/run-e2e.sh` có một bước riêng: bật `enforce` với TTL 45 giây, chạy reverse shell, kiểm tra IP attacker bị chặn và
+victim bị khoá, IP manager được loại trừ, mọi thứ tự gỡ sau TTL, cô lập cắt attacker nhưng giữ đường tới manager, rồi
+trả responder về chế độ cũ.
+
+> Giới hạn: tín hiệu là những gì máy đó tự thấy; reverse shell qua cổng của dịch vụ hợp lệ hay qua máy trung gian trong
+> danh sách loại trừ thì không bị chặn. Chặn IP không hiệu quả với kẻ tấn công đổi IP liên tục. Khoá phiên dựa vào PAM
+> (`usermod --expiredate`), nên dịch vụ không qua PAM vẫn có thể cho đăng nhập.
+
 ---
 
 ## 7. Tích hợp: VirusTotal, OTX, LLM, Telegram/email, Shuffle → Jira
