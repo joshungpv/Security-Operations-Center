@@ -352,6 +352,9 @@ with real-time FIM on the whole of `/etc` and command-line monitoring (snoopy, s
 
 Details, metrics and the workflow for forks: [benchmark/README.md](benchmark/README.md).
 
+**Production on a real Ubuntu host (with auditd):** [benchmark/prod/](benchmark/prod/README.md) measures 32 on-host techniques on a
+test host: 27/32 detected, 75% at medium or above (real kernel, real auditd; the test host had no systemd, see the caveats there).
+
 ### Screenshots
 
 **Wazuh 5 overview after running the scenarios** – 1 active agent, findings by severity, MITRE ATT&CK:

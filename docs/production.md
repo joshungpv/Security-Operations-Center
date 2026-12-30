@@ -245,14 +245,18 @@ Always keep your **provider's console** (or KVM/iLO for physical machines) at ha
 | Apache / nginx logs (if present) | Scanner user-agents (sqlmap, Nikto), SQL injection strings, path traversal |
 | Fail2Ban (`fail2ban.log`, `fail2ban/fail2ban.json`) | IP over threshold (`would_ban`), IP blocked (`ban`) |
 | YARA watcher | EICAR, PHP webshells, one-line reverse shells in `/tmp`, `/var/tmp`, `/dev/shm`, `/var/www` |
-| Real-time FIM | `/root/.ssh`, `/home/*/.ssh` (authorized_keys), cron, systemd units, `/etc/ld.so.preload`, `/etc/profile.d`, sudoers, passwd/group, PAM, SSH config, `/tmp`, `/var/tmp`, `/dev/shm`, web root, Fail2Ban/UFW/YARA config |
-| Scheduled FIM (12 h) | `/etc`, `/usr/bin`, `/usr/sbin`, `/bin`, `/sbin`, `/boot`, `/usr/local/bin`, `/usr/local/sbin` |
+| Real-time FIM | All of `/etc` (sudoers, passwd/group, PAM, SSH config, cron, systemd units, `/etc/ld.so.preload`, `/etc/profile.d`, Fail2Ban/UFW/YARA config...), `/usr/lib/systemd/system`, `/var/spool/cron`, shell start-up files (`~/.bashrc`, `~/.profile`...) and `authorized_keys` of every user under `/home` and `/root` (including users created later), `/tmp`, `/var/tmp`, `/dev/shm`, web root. High-level rules for authorized_keys, shell start-up / cron / systemd and sudoers changes |
+| Scheduled FIM (12 h) | `/usr/bin`, `/usr/sbin`, `/bin`, `/sbin`, `/boot`, `/usr/local/bin`, `/usr/local/sbin` |
 | Built into Wazuh | Package/port/process inventory, vulnerabilities (CVE), SCA, rootcheck, hash IOCs |
-| auditd (`--auditd`) | Every executed command (execve), shells/python/perl/nc opening network connections (fileless reverse shells), sudo/su/pkexec, setuid to root, kernel module loads, changes to cron/systemd/ld.so.preload/sudoers/SSH. Wazuh 5 ships Sigma rules for auditd such as *shell started by a web server user*, *netcat started by a web server user*, *download run by a shell*, *shell history read*, *history cleared*, *ld.so.preload written*, *cryptominer* |
+| auditd (`--auditd`) | Every executed command (execve), shells/python/perl/nc opening network connections (fileless reverse shells), sudo/su/pkexec, setuid to root, kernel module loads, changes to cron/systemd/ld.so.preload/sudoers/SSH. Wazuh 5's stock Sigma rules for auditd (*shell started by a web server user*, *netcat executed*...) plus 19 mini-SOC rules (`wazuh/content/mini-soc-auditd.json`): reverse shell from a shell/netcat (high), interpreter connecting out, programs run from temp dirs, direct writes to passwd/shadow/group, ld.so.preload, kernel modules, and command lines such as base64-decode-and-run, reading `/etc/shadow`, wiping logs or history, stopping defences, setuid, new accounts, recursive password hunting, curl/wget upload, openssl encryption |
 
 auditd note: logging every `execve` is chatty on busy servers (frequent cron, CI). Use `--auditd-exec users` there
 (logged-in users + the `www-data` web user only). Rule keys (`exec`, `shell_net`, `priv_esc`, `persist_cron`,
 `persist_systemd`, `preload`, `ssh_keys`, `identity`...) show up in the event's `rule.name` field for filtering.
+
+Measured on a real Ubuntu 24.04 kernel with the production benchmark ([`benchmark/prod/`](../benchmark/prod/README.md)):
+this setup detects 27 of 32 on-host techniques, 75% at medium or above (14/32 and 31% before the auditd rules and
+the FIM changes), with the same 4 medium+ false positives on normal admin work.
 
 ## 10. Operations
 
@@ -314,10 +318,11 @@ Docker network, reaching the manager through the host's address (one by DNS name
 | `backup.sh` → `restore.sh` | Agents keep their enrollment and reconnect |
 | `--renew-manager-cert` adding a DNS name | Agents reconnect normally |
 | Audit (execve) records written to `audit.log` | Decoded by Wazuh's auditd integration, 4 rules fired: *Shell or interpreter started by a web server user*, *Netcat-like network tool started by a web server user*, *Netcat executed*, *Shell history file read* |
+| auditd on a **real kernel** (Ubuntu 24.04.5, kernel 6.18 VM), `install-agent.sh --method bundle --auditd`, 32 on-host techniques | 36 audit rules loaded; 27/32 detected, 75% at medium+ (details and caveats: [`benchmark/prod/`](../benchmark/prod/README.md)) |
 
 **Not verified** (the test environment did not allow it):
 - Installing the agent with `--method apt` from `packages.wazuh.com` (unreachable from the test environment; tested with `--method bundle`).
-- auditd running against a real kernel (containers cannot use kernel auditing; only Wazuh's reading of `audit.log` and its detections were tested).
+- auditd under real **systemd**: auditd was run on a real kernel, but the test VM had no systemd, so the `systemctl` steps were replaced by a shim (see [`benchmark/prod/`](../benchmark/prod/README.md)).
 - Ubuntu 22.04 and 26.04 (only Ubuntu 24.04 was tested).
 - UFW on the manager itself and the `mini-soc-docker-user` service on a systemd host (only the `DOCKER-USER` rules were tested).
 

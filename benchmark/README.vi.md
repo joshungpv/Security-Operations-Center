@@ -9,6 +9,9 @@ cùng bộ kỹ thuật tấn công, cùng thao tác bình thường, cùng các
 > benchmark vào máy thật. Kết quả lab cho biết cấu hình nào phát hiện tốt hơn, nhưng không
 > thay cho việc kiểm tra trên máy thật (kernel thật, auditd, Windows + Sysmon).
 
+> Server production (kernel thật, auditd): xem [`prod/`](prod/README.vi.md), chạy các kỹ thuật tại chỗ của bộ này
+> qua SSH trên một máy Ubuntu thử đã cài agent mini-SOC.
+
 ## Đo những gì
 
 | Chỉ số | Ý nghĩa | Tốt khi |
@@ -90,4 +93,4 @@ Cột đầu là mốc, các cột sau ghi chênh lệch (▲ tốt hơn, ▼ k�
    So **tỉ lệ** (phủ, báo nhầm, kỹ thuật nào bắt được) giữa các máy; so **RAM/độ trễ** chỉ trên cùng máy.
 6. Gộp các thay đổi thắng vào một PR và đo lại tổ hợp, vì hai thay đổi tốt riêng lẻ có thể ảnh hưởng nhau.
 
-`reference/` giữ kết quả tham chiếu (cấu hình máy và commit nằm trong file): `main-75670c4*` là main trước khi có FIM `/etc` và giám sát dòng lệnh, `main-with-execmon*` là main có cả hai.
+`reference/` giữ kết quả tham chiếu (cấu hình máy và commit nằm trong file): `main-75670c4*` là main trước khi có FIM `/etc` và giám sát dòng lệnh, `main-with-execmon*` là main có cả hai. `prod-*` là các lượt đo bản production trên máy Ubuntu thật ([`prod/`](prod/README.vi.md)).

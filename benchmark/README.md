@@ -9,6 +9,9 @@ same attack techniques, same benign activity, same scoring, same result file for
 > benchmark at a real machine. Lab results tell you which configuration detects better; they do not
 > replace testing on real hosts (real kernel, auditd, Windows + Sysmon).
 
+> Production servers (real kernel, auditd): see [`prod/`](prod/README.md), which runs the on-host techniques of this
+> catalogue over SSH against a test Ubuntu host with the mini-SOC agent installed.
+
 ## What it measures
 
 | Metric | Meaning | Better when |
@@ -93,4 +96,4 @@ per-technique table.
    **RAM/latency** only on the same machine.
 6. Combine the winning changes into one PR and measure the combination again, since two good changes can interact.
 
-`reference/` keeps reference results (host specs and commit are inside each file): `main-75670c4*` is main before the `/etc` FIM and command-line monitoring changes, `main-with-execmon*` is main with both.
+`reference/` keeps reference results (host specs and commit are inside each file): `main-75670c4*` is main before the `/etc` FIM and command-line monitoring changes, `main-with-execmon*` is main with both. `prod-*` are production-mode runs on a real Ubuntu host ([`prod/`](prod/README.md)).

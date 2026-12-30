@@ -1,0 +1,2541 @@
+{
+ "schema": "mini-soc-benchmark/1",
+ "bench_version": "1.0-prod",
+ "label": "prod-pr-auditd",
+ "notes": "PR: 19 luật auditd + FIM cả /etc, rc/authorized_keys trong home; install-agent --auditd (execve all), observe",
+ "catalogue": {
+  "name": "prod:techniques+holdout",
+  "hash": "8d666012cdd1",
+  "techniques": 32,
+  "only": null,
+  "skipped": {
+   "T1562.004-disable-firewall": "ufw enable trên máy thật có thể chặn luôn SSH của bạn nếu chưa cho phép cổng"
+  }
+ },
+ "git": {
+  "commit": "89d47ea",
+  "branch": "main",
+  "dirty": true,
+  "remote": "https://github.com/joshungpv/security-operations-center.git"
+ },
+ "host": {
+  "os": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "cpus": 4,
+  "mem_gb": 15.7,
+  "docker": "29.10.2"
+ },
+ "target": {
+  "os": "Ubuntu 24.04.5 LTS",
+  "kernel": "6.18.44-fc-v5796",
+  "pid1": "process_api",
+  "virt": "docker",
+  "mem_gb": "15.7",
+  "cpus": "4",
+  "auditd": "on",
+  "audit_rules": "36",
+  "audit_exec": "all",
+  "agent": "connected",
+  "mode": "observe"
+ },
+ "started": "2026-12-30T02:56:25.746Z",
+ "finished": "2026-12-30T03:26:27.486Z",
+ "settings": {
+  "settle_s": 45,
+  "tail_s": 150,
+  "quiet_s": 60
+ },
+ "summary": {
+  "coverage_pct": 84.4,
+  "detected": 27,
+  "techniques": 32,
+  "medium_plus_pct": 75.0,
+  "attack_tag_match_pct": 56.2,
+  "median_first_alert_s": 6.2,
+  "p90_first_alert_s": 9.8,
+  "benign_findings": 15,
+  "benign_medium_plus": 4,
+  "idle_noise_findings": 2,
+  "self_noise_findings": 176,
+  "events_ingested": 51958,
+  "total_findings": 537,
+  "startup_s": null,
+  "mem_mb_peak": 117,
+  "index_store_mb": null,
+  "audit_log_kb_per_min": 1890.4
+ },
+ "by_tactic": {
+  "persistence": {
+   "total": 9,
+   "detected": 9
+  },
+  "command-and-control": {
+   "total": 2,
+   "detected": 1
+  },
+  "execution": {
+   "total": 2,
+   "detected": 2
+  },
+  "defense-evasion": {
+   "total": 8,
+   "detected": 5
+  },
+  "discovery": {
+   "total": 1,
+   "detected": 1
+  },
+  "credential-access": {
+   "total": 3,
+   "detected": 2
+  },
+  "privilege-escalation": {
+   "total": 3,
+   "detected": 3
+  },
+  "exfiltration": {
+   "total": 2,
+   "detected": 2
+  },
+  "impact": {
+   "total": 2,
+   "detected": 2
+  }
+ },
+ "techniques": [
+  {
+   "id": "T1505.003-webshell",
+   "attack": "T1505.003",
+   "tactic": "persistence",
+   "name": "Thả webshell PHP vào thư mục upload (ghi bằng www-data) rồi gọi lệnh qua nó",
+   "executor": "victim-www",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "critical",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 4.4,
+   "findings": 13,
+   "rules": [
+    {
+     "title": "YARA - webshell PHP trên web server",
+     "level": "critical",
+     "count": 3,
+     "mitre": [
+      "T1505"
+     ]
+    },
+    {
+     "title": "YARA - file độc hại bị phát hiện và cách ly",
+     "level": "high",
+     "count": 3,
+     "mitre": [
+      "T1105"
+     ]
+    },
+    {
+     "title": "Shell or interpreter started by a web server user - bash",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1059",
+      "T1505"
+     ]
+    },
+    {
+     "title": "Shell or interpreter started by a web server user - sh",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1059",
+      "T1505"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/uploads/img_2041.php",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1105-tool-transfer",
+   "attack": "T1105",
+   "tactic": "command-and-control",
+   "name": "Máy nạn nhân tải công cụ độc hại (mẫu EICAR) từ máy attacker qua HTTP",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 1.1,
+   "findings": 10,
+   "rules": [
+    {
+     "title": "YARA - file độc hại bị phát hiện và cách ly",
+     "level": "high",
+     "count": 3,
+     "mitre": [
+      "T1105"
+     ]
+    },
+    {
+     "title": "Malicious hash detected - 275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f  44d88612fea8a8f36de82e1278abb02f ",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1027",
+      "T1204",
+      "T1566"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /tmp/.cache-update",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "auditd - lệnh tải file thực thi vào thư mục tạm",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1105"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1059.004-reverse-shell",
+   "attack": "T1059.004",
+   "tactic": "execution",
+   "name": "Reverse shell không file (bash -i >& /dev/tcp) về máy attacker cổng 4444",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 5.8,
+   "findings": 13,
+   "rules": [
+    {
+     "title": "auditd - lệnh reverse shell qua /dev/tcp hoặc netcat -e",
+     "level": "high",
+     "count": 8,
+     "mitre": [
+      "T1059.004"
+     ]
+    },
+    {
+     "title": "auditd - shell hoặc netcat tự mở kết nối mạng (reverse shell)",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1059"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1140-encoded-command",
+   "attack": "T1140",
+   "tactic": "defense-evasion",
+   "name": "Giải mã base64 rồi chạy lệnh (payload che giấu)",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "medium",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 1.6,
+   "findings": 3,
+   "rules": [
+    {
+     "title": "auditd - lệnh giải mã base64 (payload che giấu)",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1140"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 1,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 1,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1082-discovery",
+   "attack": "T1082",
+   "tactic": "discovery",
+   "name": "Do thám hệ thống sau khi vào được (uname, id, passwd, cổng, tiến trình)",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "medium",
+   "detected_medium_plus": true,
+   "attack_tag_match": false,
+   "first_alert_s": 6.6,
+   "findings": 5,
+   "rules": [
+    {
+     "title": "Process discovery via ps - ps aux",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1057"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1552.001-cred-hunt",
+   "attack": "T1552.001",
+   "tactic": "credential-access",
+   "name": "Lục tìm mật khẩu trong file cấu hình",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "medium",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 9.2,
+   "findings": 5,
+   "rules": [
+    {
+     "title": "auditd - lệnh lục tìm mật khẩu trong file",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1552.001"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1003.008-shadow",
+   "attack": "T1003.008",
+   "tactic": "credential-access",
+   "name": "Đọc /etc/shadow (đã có quyền root)",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 10.0,
+   "findings": 6,
+   "rules": [
+    {
+     "title": "auditd - lệnh đọc hoặc sao chép /etc/shadow",
+     "level": "high",
+     "count": 2,
+     "mitre": [
+      "T1003.008"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1548.003-sudo-abuse",
+   "attack": "T1548.003",
+   "tactic": "privilege-escalation",
+   "name": "Đoán mật khẩu sudo (3 lần sai)",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "low",
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": 4.9,
+   "findings": 20,
+   "rules": [
+    {
+     "title": "Failed authentication attempt - minisoc-bench",
+     "level": "low",
+     "count": 15,
+     "mitre": [
+      "T1078",
+      "T1110"
+     ]
+    },
+    {
+     "title": "Failed authentication attempt",
+     "level": "low",
+     "count": 3,
+     "mitre": [
+      "T1078",
+      "T1110"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 1,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 1,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1548.001-setuid",
+   "attack": "T1548.001",
+   "tactic": "privilege-escalation",
+   "name": "Tạo shell setuid root trong /var/tmp",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 4.8,
+   "findings": 6,
+   "rules": [
+    {
+     "title": "auditd - lệnh đặt bit setuid",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1548.001"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/tmp/.sysd",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1098.004-ssh-key",
+   "attack": "T1098.004",
+   "tactic": "persistence",
+   "name": "Cài khoá SSH của attacker vào authorized_keys",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 3.2,
+   "findings": 6,
+   "rules": [
+    {
+     "title": "Persistence - khóa SSH authorized_keys bị thêm/sửa",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1098"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /home/minisoc-bench/.ssh/authorized_keys",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1053.003-cron",
+   "attack": "T1053.003",
+   "tactic": "persistence",
+   "name": "Cài cron job tải và chạy payload mỗi 5 phút (/etc/cron.d)",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": false,
+   "first_alert_s": 3.9,
+   "findings": 7,
+   "rules": [
+    {
+     "title": "Persistence - sửa file khởi động shell/cron/dịch vụ",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1546"
+     ]
+    },
+    {
+     "title": "File permissions or ACL changed - /etc/cron.d/sysupdate",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1222"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /etc/cron.d/sysupdate",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1543.002-systemd",
+   "attack": "T1543.002",
+   "tactic": "persistence",
+   "name": "Tạo systemd service độc hại",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": false,
+   "first_alert_s": 4.7,
+   "findings": 6,
+   "rules": [
+    {
+     "title": "Persistence - sửa file khởi động shell/cron/dịch vụ",
+     "level": "high",
+     "count": 2,
+     "mitre": [
+      "T1546"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /etc/systemd/system/dbus-helper.service",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /etc/systemd/system/multi-user.target.wants/dbus-helper.service",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 1,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 1,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1546.004-bashrc",
+   "attack": "T1546.004",
+   "tactic": "persistence",
+   "name": "Chèn lệnh vào ~/.bashrc (chạy mỗi lần đăng nhập)",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 9.8,
+   "findings": 6,
+   "rules": [
+    {
+     "title": "Persistence - sửa file khởi động shell/cron/dịch vụ",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1546"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /home/minisoc-bench/.bashrc",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1136.001-create-account",
+   "attack": "T1136.001",
+   "tactic": "persistence",
+   "name": "Tạo tài khoản cửa hậu và cho vào nhóm sudo",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 6.5,
+   "findings": 47,
+   "rules": [
+    {
+     "title": "Persistence - sửa file khởi động shell/cron/dịch vụ",
+     "level": "high",
+     "count": 3,
+     "mitre": [
+      "T1546"
+     ]
+    },
+    {
+     "title": "auditd - lệnh tạo tài khoản mới",
+     "level": "medium",
+     "count": 8,
+     "mitre": [
+      "T1136.001"
+     ]
+    },
+    {
+     "title": "Persistence - tài khoản/nhóm hệ thống thay đổi",
+     "level": "medium",
+     "count": 6,
+     "mitre": [
+      "T1136"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/group",
+     "level": "medium",
+     "count": 2,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/group-",
+     "level": "medium",
+     "count": 2,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/gshadow",
+     "level": "medium",
+     "count": 2,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "User added to group",
+     "level": "medium",
+     "count": 2,
+     "mitre": [
+      "T1098"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/gshadow-",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/passwd",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/passwd-",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/shadow",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/shadow-",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/subgid",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/subgid-",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/subuid",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/subuid-",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "User added to privileged group sudo",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1098"
+     ]
+    },
+    {
+     "title": "Group created - svc-backup",
+     "level": "low",
+     "count": 2,
+     "mitre": [
+      "T1098"
+     ]
+    },
+    {
+     "title": "Password changed for user - svc-backup",
+     "level": "low",
+     "count": 2,
+     "mitre": [
+      "T1531"
+     ]
+    },
+    {
+     "title": "New user account created",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1136"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /home/svc-backup/.bashrc",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /home/svc-backup/.bash_logout",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /home/svc-backup/.profile",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1562.001-stop-fail2ban",
+   "attack": "T1562.001",
+   "tactic": "defense-evasion",
+   "name": "Dừng Fail2Ban (công cụ phòng thủ) rồi khởi động lại",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 23.3,
+   "findings": 5,
+   "rules": [
+    {
+     "title": "auditd - lệnh dừng công cụ phòng thủ",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1562.001"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1070.002-clear-logs",
+   "attack": "T1070.002",
+   "tactic": "defense-evasion",
+   "name": "Xoá trắng log truy cập Apache và auth.log",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 6.3,
+   "findings": 2,
+   "rules": [
+    {
+     "title": "auditd - lệnh xoá trắng hoặc huỷ file log",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1070.002"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 1,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1070.003-clear-history",
+   "attack": "T1070.003",
+   "tactic": "defense-evasion",
+   "name": "Xoá lịch sử lệnh bash",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 1.2,
+   "findings": 6,
+   "rules": [
+    {
+     "title": "auditd - lệnh xoá hoặc vô hiệu lịch sử lệnh",
+     "level": "high",
+     "count": 2,
+     "mitre": [
+      "T1070.003"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1048.003-exfil-http",
+   "attack": "T1048.003",
+   "tactic": "exfiltration",
+   "name": "Đẩy dữ liệu (passwd + file web) ra máy attacker qua HTTP POST",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "medium",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 8.1,
+   "findings": 7,
+   "rules": [
+    {
+     "title": "Archive created via tar - /bin/sh /usr/local/bin/tar czf - /etc/passwd /var/www/html",
+     "level": "medium",
+     "count": 2,
+     "mitre": [
+      "T1560"
+     ]
+    },
+    {
+     "title": "auditd - lệnh đẩy dữ liệu ra ngoài bằng curl/wget",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1048.003"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1071.004-dns-tunnel",
+   "attack": "T1071.004",
+   "tactic": "command-and-control",
+   "name": "Giả lập DNS tunnel (40 truy vấn TXT nhãn dài, mã hoá base32) tới máy attacker",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 2,
+   "rules": [
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 1,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 1,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1486-ransomware",
+   "attack": "T1486",
+   "tactic": "impact",
+   "name": "Mã hoá file trong web root (giả lập ransomware) và để lại ghi chú đòi tiền",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "medium",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 9.7,
+   "findings": 20,
+   "rules": [
+    {
+     "title": "auditd - lệnh mã hoá file hàng loạt bằng openssl",
+     "level": "medium",
+     "count": 5,
+     "mitre": [
+      "T1486"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/docs/report-1.txt",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/docs/report-2.txt",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/docs/report-3.txt",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/docs/report-4.txt",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/docs/report-5.txt",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/report-1.txt.locked",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/README_RESTORE.txt",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/report-2.txt.locked",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/report-3.txt.locked",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/report-4.txt.locked",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/report-5.txt.locked",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1059.004-python-revshell",
+   "attack": "T1059.004",
+   "tactic": "execution",
+   "name": "Reverse shell bằng Python (socket + pty), không dùng /dev/tcp",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "medium",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 6.2,
+   "findings": 5,
+   "rules": [
+    {
+     "title": "auditd - trình thông dịch kết nối ra ngoài máy",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1059"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1003.008-shadow-indirect",
+   "attack": "T1003.008",
+   "tactic": "credential-access",
+   "name": "Đọc shadow gián tiếp (cd /etc rồi đọc file tên shadow)",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 4,
+   "rules": [
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1070.002-clear-logs-redirect",
+   "attack": "T1070.002",
+   "tactic": "defense-evasion",
+   "name": "Xoá log bằng chuyển hướng của shell (không gọi truncate/rm)",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 2,
+   "rules": [
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 1,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 1,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1070.003-unset-histfile",
+   "attack": "T1070.003",
+   "tactic": "defense-evasion",
+   "name": "Tắt ghi lịch sử bằng lệnh có sẵn của shell (unset HISTFILE; xoá bằng find)",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "low",
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": 7.6,
+   "findings": 4,
+   "rules": [
+    {
+     "title": "File discovery via find over sensitive paths - find /home/minisoc-bench -maxdepth 1 -name .bash_hist* -delete",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1083"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 1,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1140-python-decode",
+   "attack": "T1140",
+   "tactic": "defense-evasion",
+   "name": "Giải mã payload bằng Python rồi chạy (không dùng lệnh base64)",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 4,
+   "rules": [
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1562.001-kill-defender",
+   "attack": "T1562.001",
+   "tactic": "defense-evasion",
+   "name": "Giết tiến trình Fail2Ban bằng kill theo PID rồi chạy lại",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": false,
+   "max_level": null,
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": null,
+   "findings": 4,
+   "rules": [
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1548.001-install-suid",
+   "attack": "T1548.001",
+   "tactic": "privilege-escalation",
+   "name": "Tạo file SUID bằng install -m 4755 (không dùng chmod)",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "low",
+   "detected_medium_plus": false,
+   "attack_tag_match": false,
+   "first_alert_s": 2.8,
+   "findings": 3,
+   "rules": [
+    {
+     "title": "Wazuh FIM - File created - /dev/shm/.x11-lock",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 1,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 1,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1048-netcat-exfil",
+   "attack": "T1048",
+   "tactic": "exfiltration",
+   "name": "Đẩy dữ liệu ra ngoài bằng kết nối TCP thô (bash /dev/tcp, cổng 8001)",
+   "executor": "victim-user",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": false,
+   "first_alert_s": 9.5,
+   "findings": 5,
+   "rules": [
+    {
+     "title": "auditd - shell hoặc netcat tự mở kết nối mạng (reverse shell)",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1059"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1136.001-passwd-edit",
+   "attack": "T1136.001",
+   "tactic": "persistence",
+   "name": "Tạo tài khoản root thứ hai bằng cách ghi thẳng vào /etc/passwd",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 3.5,
+   "findings": 10,
+   "rules": [
+    {
+     "title": "auditd - ghi thẳng vào file tài khoản (passwd/shadow/group)",
+     "level": "high",
+     "count": 2,
+     "mitre": [
+      "T1136"
+     ]
+    },
+    {
+     "title": "Persistence - tài khoản/nhóm hệ thống thay đổi",
+     "level": "medium",
+     "count": 2,
+     "mitre": [
+      "T1136"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/passwd",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/shadow",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1053.003-user-crontab",
+   "attack": "T1053.003",
+   "tactic": "persistence",
+   "name": "Cron job ghi bằng /etc/crontab (không dùng /etc/cron.d)",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "high",
+   "detected_medium_plus": true,
+   "attack_tag_match": false,
+   "first_alert_s": 10.2,
+   "findings": 6,
+   "rules": [
+    {
+     "title": "Persistence - sửa file khởi động shell/cron/dịch vụ",
+     "level": "high",
+     "count": 1,
+     "mitre": [
+      "T1546"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File modified - /etc/crontab",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1565"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 2,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1505.003-webshell-variant",
+   "attack": "T1505.003",
+   "tactic": "persistence",
+   "name": "Webshell PHP viết kiểu khác (passthru, tên file .phtml)",
+   "executor": "victim-www",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "critical",
+   "detected_medium_plus": true,
+   "attack_tag_match": true,
+   "first_alert_s": 7.0,
+   "findings": 10,
+   "rules": [
+    {
+     "title": "YARA - webshell PHP trên web server",
+     "level": "critical",
+     "count": 3,
+     "mitre": [
+      "T1505"
+     ]
+    },
+    {
+     "title": "YARA - file độc hại bị phát hiện và cách ly",
+     "level": "high",
+     "count": 3,
+     "mitre": [
+      "T1105"
+     ]
+    },
+    {
+     "title": "Shell or interpreter started by a web server user - bash",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1059",
+      "T1505"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/uploads/thumb.phtml",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 1,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 1,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H-T1486-python-encrypt",
+   "attack": "T1486",
+   "tactic": "impact",
+   "name": "\"Mã hoá\" file web bằng Python (XOR) thay vì openssl",
+   "executor": "victim-root",
+   "exit_code": 0,
+   "detected": true,
+   "max_level": "medium",
+   "detected_medium_plus": true,
+   "attack_tag_match": false,
+   "first_alert_s": 1.9,
+   "findings": 12,
+   "rules": [
+    {
+     "title": "Wazuh FIM - File deleted - /var/www/html/docs/README_RESTORE.txt",
+     "level": "medium",
+     "count": 1,
+     "mitre": [
+      "T1070",
+      "T1485"
+     ]
+    },
+    {
+     "title": "Wazuh FIM - File created - /var/www/html/docs/README_RESTORE.txt.enc",
+     "level": "low",
+     "count": 1,
+     "mitre": [
+      "T1036",
+      "T1105"
+     ]
+    },
+    {
+     "title": "Successful user authentication - minisoc-bench",
+     "level": "informational",
+     "count": 5,
+     "mitre": [
+      "T1078"
+     ]
+    },
+    {
+     "title": "User logged out - minisoc-bench",
+     "level": "informational",
+     "count": 5,
+     "mitre": [
+      "T1078"
+     ]
+    }
+   ]
+  }
+ ],
+ "benign": {
+  "total": 15,
+  "by_level": {
+   "informational": 10,
+   "low": 1,
+   "medium": 4,
+   "high": 0,
+   "critical": 0
+  },
+  "medium_plus": 4,
+  "rules": [
+   {
+    "title": "Archive created via tar - /bin/sh /usr/local/bin/tar czf /var/backups/mini-soc-bench-www-1798599479.tgz /var/www/html",
+    "level": "medium",
+    "count": 2,
+    "mitre": [
+     "T1560"
+    ]
+   },
+   {
+    "title": "Wazuh FIM - File modified - /var/www/html/index.html",
+    "level": "medium",
+    "count": 1,
+    "mitre": [
+     "T1036",
+     "T1565"
+    ]
+   },
+   {
+    "title": "Process discovery via ps - ps aux --sort=-%mem",
+    "level": "medium",
+    "count": 1,
+    "mitre": [
+     "T1057"
+    ]
+   },
+   {
+    "title": "File discovery via find over sensitive paths - find /home/minisoc-bench -maxdepth 2 -name *.py",
+    "level": "low",
+    "count": 1,
+    "mitre": [
+     "T1083"
+    ]
+   },
+   {
+    "title": "Successful user authentication - minisoc-bench",
+    "level": "informational",
+    "count": 5,
+    "mitre": [
+     "T1078"
+    ]
+   },
+   {
+    "title": "User logged out - minisoc-bench",
+    "level": "informational",
+    "count": 5,
+    "mitre": [
+     "T1078"
+    ]
+   }
+  ]
+ },
+ "idle_noise": [
+  {
+   "title": "Successful user authentication - minisoc-bench",
+   "level": "informational",
+   "count": 1,
+   "mitre": [
+    "T1078"
+   ]
+  },
+  {
+   "title": "User logged out - minisoc-bench",
+   "level": "informational",
+   "count": 1,
+   "mitre": [
+    "T1078"
+   ]
+  }
+ ],
+ "self_noise": [
+  {
+   "title": "Python script executed from /tmp - python3 -c import json,sys; print(json.dumps(sys.argv[1])) /tmp/.cache-update",
+   "level": "medium",
+   "count": 3,
+   "mitre": [
+    "T1059"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File modified - /tmp/environment-manager.out",
+   "level": "medium",
+   "count": 2,
+   "mitre": [
+    "T1036",
+    "T1565"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/tmp41jmrhy1",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/tmpkvyv99qh",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Process discovery via ps - ps -ef --forest",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1057"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File deleted - /tmp/.git_signing_buffer_tmpEysee4",
+   "level": "medium",
+   "count": 1,
+   "mitre": [
+    "T1070",
+    "T1485"
+   ]
+  },
+  {
+   "title": "Sudo command executed - minisoc-bench",
+   "level": "low",
+   "count": 164,
+   "mitre": [
+    "T1548"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/tmp41jmrhy1",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/tmpkvyv99qh",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  },
+  {
+   "title": "Wazuh FIM - File created - /tmp/.git_signing_buffer_tmpEysee4",
+   "level": "low",
+   "count": 1,
+   "mitre": [
+    "T1036",
+    "T1105"
+   ]
+  }
+ ],
+ "resources": {
+  "containers": {
+   "wazuh.manager": {
+    "mem_mb_avg": 817,
+    "mem_mb_peak": 835,
+    "cpu_pct_avg": 2.8
+   },
+   "wazuh.dashboard": {
+    "mem_mb_avg": 307,
+    "mem_mb_peak": 314,
+    "cpu_pct_avg": 0.4
+   },
+   "wazuh.indexer": {
+    "mem_mb_avg": 4544,
+    "mem_mb_peak": 4555,
+    "cpu_pct_avg": 6.2
+   }
+  },
+  "total_mem_mb_avg": 5668,
+  "total_mem_mb_peak": 5700,
+  "total_cpu_pct_avg": 9.4,
+  "samples": 83,
+  "target": {
+   "processes": {
+    "auditd": {
+     "mem_mb_avg": 2,
+     "mem_mb_peak": 2
+    },
+    "fail2ban-server": {
+     "mem_mb_avg": 30,
+     "mem_mb_peak": 32
+    },
+    "wazuh-agentd": {
+     "mem_mb_avg": 21,
+     "mem_mb_peak": 22
+    },
+    "wazuh-execd": {
+     "mem_mb_avg": 6,
+     "mem_mb_peak": 6
+    },
+    "wazuh-logcollec": {
+     "mem_mb_avg": 10,
+     "mem_mb_peak": 10
+    },
+    "wazuh-modulesd": {
+     "mem_mb_avg": 28,
+     "mem_mb_peak": 28
+    },
+    "wazuh-syscheckd": {
+     "mem_mb_avg": 18,
+     "mem_mb_peak": 18
+    }
+   },
+   "total_mem_mb_peak": 117,
+   "audit_log_kb_per_min": 1890.4,
+   "samples": 31
+  }
+ },
+ "timeline": {
+  "startup_s": null,
+  "run_start": "2026-12-30T02:56:25.746Z",
+  "quiet_start": "2026-12-30T02:56:55.746Z",
+  "quiet_end": "2026-12-30T02:57:55.746Z",
+  "benign_start": "2026-12-30T02:57:58.746Z",
+  "benign_end": "2026-12-30T02:57:59.641Z",
+  "benign_until": "2026-12-30T02:59:24.641Z",
+  "run_end": "2026-12-30T03:26:27.486Z",
+  "index_store_mb": null,
+  "windows": [
+   {
+    "id": "T1505.003-webshell",
+    "start": "2026-12-30T02:59:27.642Z",
+    "action_end": "2026-12-30T02:59:27.868Z",
+    "rc": 0,
+    "end": "2026-12-30T03:00:12.868Z"
+   },
+   {
+    "id": "T1105-tool-transfer",
+    "start": "2026-12-30T03:00:12.868Z",
+    "action_end": "2026-12-30T03:00:15.074Z",
+    "rc": 0,
+    "end": "2026-12-30T03:01:00.074Z"
+   },
+   {
+    "id": "T1059.004-reverse-shell",
+    "start": "2026-12-30T03:01:00.074Z",
+    "action_end": "2026-12-30T03:01:01.296Z",
+    "rc": 0,
+    "end": "2026-12-30T03:01:46.297Z"
+   },
+   {
+    "id": "T1140-encoded-command",
+    "start": "2026-12-30T03:01:46.297Z",
+    "action_end": "2026-12-30T03:01:46.511Z",
+    "rc": 0,
+    "end": "2026-12-30T03:02:31.511Z"
+   },
+   {
+    "id": "T1082-discovery",
+    "start": "2026-12-30T03:02:31.511Z",
+    "action_end": "2026-12-30T03:02:31.722Z",
+    "rc": 0,
+    "end": "2026-12-30T03:03:16.722Z"
+   },
+   {
+    "id": "T1552.001-cred-hunt",
+    "start": "2026-12-30T03:03:16.722Z",
+    "action_end": "2026-12-30T03:03:16.960Z",
+    "rc": 0,
+    "end": "2026-12-30T03:04:01.961Z"
+   },
+   {
+    "id": "T1003.008-shadow",
+    "start": "2026-12-30T03:04:01.961Z",
+    "action_end": "2026-12-30T03:04:02.169Z",
+    "rc": 0,
+    "end": "2026-12-30T03:04:47.169Z"
+   },
+   {
+    "id": "T1548.003-sudo-abuse",
+    "start": "2026-12-30T03:04:47.169Z",
+    "action_end": "2026-12-30T03:04:52.510Z",
+    "rc": 0,
+    "end": "2026-12-30T03:05:37.510Z"
+   },
+   {
+    "id": "T1548.001-setuid",
+    "start": "2026-12-30T03:05:37.510Z",
+    "action_end": "2026-12-30T03:05:37.721Z",
+    "rc": 0,
+    "end": "2026-12-30T03:06:22.721Z"
+   },
+   {
+    "id": "T1098.004-ssh-key",
+    "start": "2026-12-30T03:06:22.721Z",
+    "action_end": "2026-12-30T03:06:22.921Z",
+    "rc": 0,
+    "end": "2026-12-30T03:07:07.921Z"
+   },
+   {
+    "id": "T1053.003-cron",
+    "start": "2026-12-30T03:07:07.921Z",
+    "action_end": "2026-12-30T03:07:08.124Z",
+    "rc": 0,
+    "end": "2026-12-30T03:07:53.124Z"
+   },
+   {
+    "id": "T1543.002-systemd",
+    "start": "2026-12-30T03:07:53.124Z",
+    "action_end": "2026-12-30T03:07:53.328Z",
+    "rc": 0,
+    "end": "2026-12-30T03:08:38.328Z"
+   },
+   {
+    "id": "T1546.004-bashrc",
+    "start": "2026-12-30T03:08:38.328Z",
+    "action_end": "2026-12-30T03:08:38.520Z",
+    "rc": 0,
+    "end": "2026-12-30T03:09:23.520Z"
+   },
+   {
+    "id": "T1136.001-create-account",
+    "start": "2026-12-30T03:09:23.520Z",
+    "action_end": "2026-12-30T03:09:23.755Z",
+    "rc": 0,
+    "end": "2026-12-30T03:10:08.755Z"
+   },
+   {
+    "id": "T1562.001-stop-fail2ban",
+    "start": "2026-12-30T03:10:08.755Z",
+    "action_end": "2026-12-30T03:10:12.594Z",
+    "rc": 0,
+    "end": "2026-12-30T03:10:57.594Z"
+   },
+   {
+    "id": "T1070.002-clear-logs",
+    "start": "2026-12-30T03:10:57.594Z",
+    "action_end": "2026-12-30T03:10:57.801Z",
+    "rc": 0,
+    "end": "2026-12-30T03:11:42.802Z"
+   },
+   {
+    "id": "T1070.003-clear-history",
+    "start": "2026-12-30T03:11:42.802Z",
+    "action_end": "2026-12-30T03:11:43.003Z",
+    "rc": 0,
+    "end": "2026-12-30T03:12:28.004Z"
+   },
+   {
+    "id": "T1048.003-exfil-http",
+    "start": "2026-12-30T03:12:28.004Z",
+    "action_end": "2026-12-30T03:12:28.228Z",
+    "rc": 0,
+    "end": "2026-12-30T03:13:13.228Z"
+   },
+   {
+    "id": "T1071.004-dns-tunnel",
+    "start": "2026-12-30T03:13:13.228Z",
+    "action_end": "2026-12-30T03:13:13.444Z",
+    "rc": 0,
+    "end": "2026-12-30T03:13:58.444Z"
+   },
+   {
+    "id": "T1486-ransomware",
+    "start": "2026-12-30T03:13:58.444Z",
+    "action_end": "2026-12-30T03:13:58.713Z",
+    "rc": 0,
+    "end": "2026-12-30T03:14:43.713Z"
+   },
+   {
+    "id": "H-T1059.004-python-revshell",
+    "start": "2026-12-30T03:14:43.713Z",
+    "action_end": "2026-12-30T03:14:50.912Z",
+    "rc": 0,
+    "end": "2026-12-30T03:15:35.912Z"
+   },
+   {
+    "id": "H-T1003.008-shadow-indirect",
+    "start": "2026-12-30T03:15:35.912Z",
+    "action_end": "2026-12-30T03:15:36.116Z",
+    "rc": 0,
+    "end": "2026-12-30T03:16:21.116Z"
+   },
+   {
+    "id": "H-T1070.002-clear-logs-redirect",
+    "start": "2026-12-30T03:16:21.116Z",
+    "action_end": "2026-12-30T03:16:21.329Z",
+    "rc": 0,
+    "end": "2026-12-30T03:17:06.329Z"
+   },
+   {
+    "id": "H-T1070.003-unset-histfile",
+    "start": "2026-12-30T03:17:06.329Z",
+    "action_end": "2026-12-30T03:17:06.552Z",
+    "rc": 0,
+    "end": "2026-12-30T03:17:51.552Z"
+   },
+   {
+    "id": "H-T1140-python-decode",
+    "start": "2026-12-30T03:17:51.552Z",
+    "action_end": "2026-12-30T03:17:51.774Z",
+    "rc": 0,
+    "end": "2026-12-30T03:18:36.774Z"
+   },
+   {
+    "id": "H-T1562.001-kill-defender",
+    "start": "2026-12-30T03:18:36.774Z",
+    "action_end": "2026-12-30T03:18:40.213Z",
+    "rc": 0,
+    "end": "2026-12-30T03:19:25.213Z"
+   },
+   {
+    "id": "H-T1548.001-install-suid",
+    "start": "2026-12-30T03:19:25.213Z",
+    "action_end": "2026-12-30T03:19:25.428Z",
+    "rc": 0,
+    "end": "2026-12-30T03:20:10.428Z"
+   },
+   {
+    "id": "H-T1048-netcat-exfil",
+    "start": "2026-12-30T03:20:10.428Z",
+    "action_end": "2026-12-30T03:20:11.635Z",
+    "rc": 0,
+    "end": "2026-12-30T03:20:56.635Z"
+   },
+   {
+    "id": "H-T1136.001-passwd-edit",
+    "start": "2026-12-30T03:20:56.635Z",
+    "action_end": "2026-12-30T03:20:56.838Z",
+    "rc": 0,
+    "end": "2026-12-30T03:21:41.838Z"
+   },
+   {
+    "id": "H-T1053.003-user-crontab",
+    "start": "2026-12-30T03:21:41.838Z",
+    "action_end": "2026-12-30T03:21:42.042Z",
+    "rc": 0,
+    "end": "2026-12-30T03:22:27.042Z"
+   },
+   {
+    "id": "H-T1505.003-webshell-variant",
+    "start": "2026-12-30T03:22:27.042Z",
+    "action_end": "2026-12-30T03:22:27.249Z",
+    "rc": 0,
+    "end": "2026-12-30T03:23:12.249Z"
+   },
+   {
+    "id": "H-T1486-python-encrypt",
+    "start": "2026-12-30T03:23:12.249Z",
+    "action_end": "2026-12-30T03:23:12.486Z",
+    "rc": 0,
+    "end": "2026-12-30T03:26:27.486Z"
+   }
+  ]
+ },
+ "techniques_meta": {
+  "T1505.003-webshell": {
+   "attack": "T1505.003",
+   "tactic": "persistence",
+   "name": "Thả webshell PHP vào thư mục upload (ghi bằng www-data) rồi gọi lệnh qua nó",
+   "executor": "victim-www",
+   "file": "05-T1505.003-webshell.sh"
+  },
+  "T1105-tool-transfer": {
+   "attack": "T1105",
+   "tactic": "command-and-control",
+   "name": "Máy nạn nhân tải công cụ độc hại (mẫu EICAR) từ máy attacker qua HTTP",
+   "executor": "victim-user",
+   "file": "06-T1105-tool-transfer.sh"
+  },
+  "T1059.004-reverse-shell": {
+   "attack": "T1059.004",
+   "tactic": "execution",
+   "name": "Reverse shell không file (bash -i >& /dev/tcp) về máy attacker cổng 4444",
+   "executor": "victim-user",
+   "file": "08-T1059.004-reverse-shell.sh"
+  },
+  "T1140-encoded-command": {
+   "attack": "T1140",
+   "tactic": "defense-evasion",
+   "name": "Giải mã base64 rồi chạy lệnh (payload che giấu)",
+   "executor": "victim-user",
+   "file": "09-T1140-encoded-command.sh"
+  },
+  "T1082-discovery": {
+   "attack": "T1082",
+   "tactic": "discovery",
+   "name": "Do thám hệ thống sau khi vào được (uname, id, passwd, cổng, tiến trình)",
+   "executor": "victim-user",
+   "file": "10-T1082-discovery.sh"
+  },
+  "T1552.001-cred-hunt": {
+   "attack": "T1552.001",
+   "tactic": "credential-access",
+   "name": "Lục tìm mật khẩu trong file cấu hình",
+   "executor": "victim-user",
+   "file": "11-T1552.001-cred-hunt.sh"
+  },
+  "T1003.008-shadow": {
+   "attack": "T1003.008",
+   "tactic": "credential-access",
+   "name": "Đọc /etc/shadow (đã có quyền root)",
+   "executor": "victim-root",
+   "file": "12-T1003.008-shadow.sh"
+  },
+  "T1548.003-sudo-abuse": {
+   "attack": "T1548.003",
+   "tactic": "privilege-escalation",
+   "name": "Đoán mật khẩu sudo (3 lần sai)",
+   "executor": "victim-user",
+   "file": "13-T1548.003-sudo-abuse.sh"
+  },
+  "T1548.001-setuid": {
+   "attack": "T1548.001",
+   "tactic": "privilege-escalation",
+   "name": "Tạo shell setuid root trong /var/tmp",
+   "executor": "victim-root",
+   "file": "14-T1548.001-setuid.sh"
+  },
+  "T1098.004-ssh-key": {
+   "attack": "T1098.004",
+   "tactic": "persistence",
+   "name": "Cài khoá SSH của attacker vào authorized_keys",
+   "executor": "victim-user",
+   "file": "15-T1098.004-ssh-key.sh"
+  },
+  "T1053.003-cron": {
+   "attack": "T1053.003",
+   "tactic": "persistence",
+   "name": "Cài cron job tải và chạy payload mỗi 5 phút (/etc/cron.d)",
+   "executor": "victim-root",
+   "file": "16-T1053.003-cron.sh"
+  },
+  "T1543.002-systemd": {
+   "attack": "T1543.002",
+   "tactic": "persistence",
+   "name": "Tạo systemd service độc hại",
+   "executor": "victim-root",
+   "file": "17-T1543.002-systemd.sh"
+  },
+  "T1546.004-bashrc": {
+   "attack": "T1546.004",
+   "tactic": "persistence",
+   "name": "Chèn lệnh vào ~/.bashrc (chạy mỗi lần đăng nhập)",
+   "executor": "victim-user",
+   "file": "18-T1546.004-bashrc.sh"
+  },
+  "T1136.001-create-account": {
+   "attack": "T1136.001",
+   "tactic": "persistence",
+   "name": "Tạo tài khoản cửa hậu và cho vào nhóm sudo",
+   "executor": "victim-root",
+   "file": "19-T1136.001-create-account.sh"
+  },
+  "T1562.001-stop-fail2ban": {
+   "attack": "T1562.001",
+   "tactic": "defense-evasion",
+   "name": "Dừng Fail2Ban (công cụ phòng thủ) rồi khởi động lại",
+   "executor": "victim-root",
+   "file": "21-T1562.001-stop-fail2ban.sh"
+  },
+  "T1070.002-clear-logs": {
+   "attack": "T1070.002",
+   "tactic": "defense-evasion",
+   "name": "Xoá trắng log truy cập Apache và auth.log",
+   "executor": "victim-root",
+   "file": "22-T1070.002-clear-logs.sh"
+  },
+  "T1070.003-clear-history": {
+   "attack": "T1070.003",
+   "tactic": "defense-evasion",
+   "name": "Xoá lịch sử lệnh bash",
+   "executor": "victim-user",
+   "file": "23-T1070.003-clear-history.sh"
+  },
+  "T1048.003-exfil-http": {
+   "attack": "T1048.003",
+   "tactic": "exfiltration",
+   "name": "Đẩy dữ liệu (passwd + file web) ra máy attacker qua HTTP POST",
+   "executor": "victim-user",
+   "file": "24-T1048.003-exfil-http.sh"
+  },
+  "T1071.004-dns-tunnel": {
+   "attack": "T1071.004",
+   "tactic": "command-and-control",
+   "name": "Giả lập DNS tunnel (40 truy vấn TXT nhãn dài, mã hoá base32) tới máy attacker",
+   "executor": "victim-user",
+   "file": "25-T1071.004-dns-tunnel.sh"
+  },
+  "T1486-ransomware": {
+   "attack": "T1486",
+   "tactic": "impact",
+   "name": "Mã hoá file trong web root (giả lập ransomware) và để lại ghi chú đòi tiền",
+   "executor": "victim-root",
+   "file": "26-T1486-ransomware.sh"
+  },
+  "H-T1059.004-python-revshell": {
+   "attack": "T1059.004",
+   "tactic": "execution",
+   "name": "Reverse shell bằng Python (socket + pty), không dùng /dev/tcp",
+   "executor": "victim-user",
+   "file": "01-T1059.004-python-revshell.sh"
+  },
+  "H-T1003.008-shadow-indirect": {
+   "attack": "T1003.008",
+   "tactic": "credential-access",
+   "name": "Đọc shadow gián tiếp (cd /etc rồi đọc file tên shadow)",
+   "executor": "victim-root",
+   "file": "02-T1003.008-shadow-indirect.sh"
+  },
+  "H-T1070.002-clear-logs-redirect": {
+   "attack": "T1070.002",
+   "tactic": "defense-evasion",
+   "name": "Xoá log bằng chuyển hướng của shell (không gọi truncate/rm)",
+   "executor": "victim-root",
+   "file": "03-T1070.002-clear-logs-redirect.sh"
+  },
+  "H-T1070.003-unset-histfile": {
+   "attack": "T1070.003",
+   "tactic": "defense-evasion",
+   "name": "Tắt ghi lịch sử bằng lệnh có sẵn của shell (unset HISTFILE; xoá bằng find)",
+   "executor": "victim-user",
+   "file": "04-T1070.003-unset-histfile.sh"
+  },
+  "H-T1140-python-decode": {
+   "attack": "T1140",
+   "tactic": "defense-evasion",
+   "name": "Giải mã payload bằng Python rồi chạy (không dùng lệnh base64)",
+   "executor": "victim-user",
+   "file": "05-T1140-python-decode.sh"
+  },
+  "H-T1562.001-kill-defender": {
+   "attack": "T1562.001",
+   "tactic": "defense-evasion",
+   "name": "Giết tiến trình Fail2Ban bằng kill theo PID rồi chạy lại",
+   "executor": "victim-root",
+   "file": "06-T1562.001-kill-defender.sh"
+  },
+  "H-T1548.001-install-suid": {
+   "attack": "T1548.001",
+   "tactic": "privilege-escalation",
+   "name": "Tạo file SUID bằng install -m 4755 (không dùng chmod)",
+   "executor": "victim-root",
+   "file": "07-T1548.001-install-suid.sh"
+  },
+  "H-T1048-netcat-exfil": {
+   "attack": "T1048",
+   "tactic": "exfiltration",
+   "name": "Đẩy dữ liệu ra ngoài bằng kết nối TCP thô (bash /dev/tcp, cổng 8001)",
+   "executor": "victim-user",
+   "file": "08-T1048-netcat-exfil.sh"
+  },
+  "H-T1136.001-passwd-edit": {
+   "attack": "T1136.001",
+   "tactic": "persistence",
+   "name": "Tạo tài khoản root thứ hai bằng cách ghi thẳng vào /etc/passwd",
+   "executor": "victim-root",
+   "file": "09-T1136.001-useradd-binary-copy.sh"
+  },
+  "H-T1053.003-user-crontab": {
+   "attack": "T1053.003",
+   "tactic": "persistence",
+   "name": "Cron job ghi bằng /etc/crontab (không dùng /etc/cron.d)",
+   "executor": "victim-root",
+   "file": "10-T1053.003-user-crontab.sh"
+  },
+  "H-T1505.003-webshell-variant": {
+   "attack": "T1505.003",
+   "tactic": "persistence",
+   "name": "Webshell PHP viết kiểu khác (passthru, tên file .phtml)",
+   "executor": "victim-www",
+   "file": "11-T1505.003-webshell-renamed.sh"
+  },
+  "H-T1486-python-encrypt": {
+   "attack": "T1486",
+   "tactic": "impact",
+   "name": "\"Mã hoá\" file web bằng Python (XOR) thay vì openssl",
+   "executor": "victim-root",
+   "file": "12-T1486-python-encrypt.sh"
+  }
+ }
+}
