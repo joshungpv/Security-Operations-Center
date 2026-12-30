@@ -134,6 +134,7 @@ A small Blue Team lab for **learning, writing and testing detection rules, tryin
 **Before you run it**
 - **Hardware:** Wazuh single-node alone needs at least 4 CPUs, 8 GB RAM and 50 GB of disk; Shuffle needs ≥ 4 GB RAM more.
   ≥ 16 GB RAM and ≥ 100 GB SSD are recommended.
+  **Only a 2-4 GB VPS?** Use [lite mode](docs/production.md#lite-mode-for-one-vps-2-4-gb-ram): 512m heap, no dashboard, ~1.9 GB total (no detection lost, only the web UI).
   In testing (indexer heap 2 GB, Shuffle off), all containers used about **4.5 GB RAM** (indexer ~3.2 GB, manager ~0.8 GB,
   dashboard ~0.3 GB); images take about **7.5 GB** of disk, Shuffle adds ~3.2 GB. An indexer heap below 2 GB makes
   Wazuh 5 fail while downloading the IOC feed.
