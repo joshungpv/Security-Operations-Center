@@ -140,6 +140,31 @@ for pat in "Phản ứng tự động - đã chặn IP" "Phản ứng tự độ
 done
 
 echo
+echo "== File mồi + tài khoản mồi (mini-soc-decoy)"
+if resp "test -f /var/lib/mini-soc/decoys.json"; then
+  DSTART=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  $COMPOSE exec -T debian13 fail2ban-client unban --all >/dev/null 2>&1 || true
+  VP=$(grep -s '^VICTIM_PASSWORD=' .env | cut -d= -f2-)
+  # 1) user victim lục mật khẩu trong /var/backups (mồi db-root.cnf), 2) tải .env.backup qua web, 3) dùng tài khoản mồi
+  $COMPOSE exec -T -e P="$VP" attacker sh -c 'sshpass -p "$P" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null victim@$TARGET "grep -ri password /var/backups" >/dev/null 2>&1'
+  $COMPOSE exec -T attacker curl -s -m 4 -o /dev/null "http://debian13/.env.backup"
+  $COMPOSE exec -T attacker sh -c 'sshpass -p wrong-password ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o PreferredAuthentications=password svc-deploy@$TARGET true >/dev/null 2>&1'
+  sleep 5
+  rcheck "đọc file mồi -> ghi nhận user victim" "resp 'cat /var/log/mini-soc/decoy.json' | grep -q '\"target\": \"/var/backups/db-root.cnf\".*\"user\": \"victim\"'"
+  rcheck "tải file mồi qua web -> ghi nhận IP attacker" "resp 'cat /var/log/mini-soc/decoy.json' | grep -q '\"event\": \"http_get\".*\"source_ip\": \"$ATK_IP\"'"
+  rcheck "thử tài khoản mồi -> responder đề xuất chặn IP attacker" "resp 'tail -n 30 /var/log/mini-soc/response.json' | grep -q '\"block_ip\", \"target\": \"$ATK_IP\".*\"signal\": \"decoy\"'"
+  echo "   ... chờ ${WAIT}s để finding vào indexer"
+  sleep "$WAIT"
+  for pat in "Mồi - file mồi bị mở hoặc đọc" "Mồi - đăng nhập bằng tài khoản mồi"; do
+    n=$(q 'wazuh-findings-v5-*/_count' "{\"query\":{\"bool\":{\"filter\":[{\"range\":{\"@timestamp\":{\"gte\":\"$DSTART\"}}},{\"match_phrase\":{\"wazuh.rule.title\":\"$pat\"}}]}}}" | sed -n 's/.*"count":\([0-9]*\).*/\1/p')
+    if [ "${n:-0}" -gt 0 ]; then printf '%-6s %6s   %s\n' "PASS" "$n" "finding: $pat"; else printf '%-6s %6s   %s\n' "FAIL" "0" "finding: $pat"; fail=1; fi
+  done
+  $COMPOSE exec -T debian13 fail2ban-client unban --all >/dev/null 2>&1 || true
+else
+  echo "SKIP   -   mồi chưa bật (LAB_DECOYS=no)"
+fi
+
+echo
 echo "== Rào chắn chống lạm dụng"
 # 192.0.2.10 thuộc TEST-NET-1 (RFC 5737, không định tuyến được), nên dù rào chắn hỏng cũng không chạm máy thật.
 if $COMPOSE exec -T -e TARGET=192.0.2.10 attacker bash /opt/attacks/01-recon.sh >/dev/null 2>&1; then

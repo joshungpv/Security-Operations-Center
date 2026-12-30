@@ -10,6 +10,9 @@ KEEP_F2B=false; [ "${1:-}" = "--keep-fail2ban" ] && KEEP_F2B=true
 systemctl disable --now mini-soc-responder 2>/dev/null   # ExecStopPost hoàn tác mọi chặn/khoá còn hiệu lực
 [ -x /usr/local/sbin/mini-soc-responder ] && python3 /usr/local/sbin/mini-soc-responder --revert-all 2>/dev/null
 rm -f /etc/systemd/system/mini-soc-responder.service /usr/local/sbin/mini-soc-responder
+systemctl disable --now mini-soc-decoy 2>/dev/null
+[ -x /usr/local/sbin/mini-soc-decoy ] && python3 /usr/local/sbin/mini-soc-decoy --remove 2>/dev/null
+rm -f /etc/systemd/system/mini-soc-decoy.service /usr/local/sbin/mini-soc-decoy
 systemctl disable --now mini-soc-yara-watch 2>/dev/null
 rm -f /etc/systemd/system/mini-soc-yara-watch.service /usr/local/sbin/mini-soc-yara-watch /etc/default/mini-soc-yara /etc/logrotate.d/mini-soc
 if [ -f /etc/audit/rules.d/mini-soc.rules ]; then rm -f /etc/audit/rules.d/mini-soc.rules; augenrules --load >/dev/null 2>&1; fi

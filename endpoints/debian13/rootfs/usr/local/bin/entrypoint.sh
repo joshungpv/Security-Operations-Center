@@ -48,6 +48,13 @@ fail2ban-client -x start >/dev/null && log "fail2ban chạy"
 # 5c) Phản ứng tự động có giới hạn (MINISOC_MODE: observe mặc định trong lab | enforce | off)
 mkdir -p /var/log/mini-soc && touch /var/log/mini-soc/response.json /var/log/mini-soc/decoy.json
 python3 /usr/local/sbin/mini-soc-responder >> /var/log/mini-soc/responder.log 2>&1 &
+
+# 5d) File mồi + tài khoản mồi (honeytoken): mọi lần đụng tới đều là dấu hiệu tấn công
+if [ "${LAB_DECOYS:-yes}" = yes ]; then
+  python3 /usr/local/sbin/mini-soc-decoy --install >> /var/log/mini-soc/decoy-watch.log 2>&1
+  (sleep 5; exec python3 /usr/local/sbin/mini-soc-decoy >> /var/log/mini-soc/decoy-watch.log 2>&1) &
+  log "mini-soc-decoy: đã tạo mồi và đang theo dõi"
+fi
 log "mini-soc-responder chạy (chế độ ${MINISOC_MODE:-off})"
 
 # 6) Wazuh agent: chờ token đăng ký do service "enroll" tạo

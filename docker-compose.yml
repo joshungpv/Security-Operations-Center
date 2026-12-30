@@ -200,6 +200,8 @@ services:
       # Phản ứng tự động (mini-soc-responder): observe = chỉ ghi điều sẽ làm (mặc định trong lab, để các
       # kịch bản tấn công sau không bị chặn giữa chừng); enforce = chặn IP / khoá phiên / cô lập thật.
       - MINISOC_MODE=${LAB_RESPONSE_MODE:-observe}
+      # File mồi + tài khoản mồi (mini-soc-decoy): yes | no
+      - LAB_DECOYS=${LAB_DECOYS:-yes}
       - MINISOC_BLOCK_TTL=${LAB_RESPONSE_TTL:-300}
       - MINISOC_LOCK_TTL=${LAB_RESPONSE_TTL:-300}
       - MINISOC_ISOLATE_TTL=${LAB_RESPONSE_TTL:-300}
@@ -213,6 +215,7 @@ services:
       - suricata-logs:/var/log/suricata:ro
       - ./yara/rules.yar:/etc/yara/rules.yar:ro
       - ./agent/ubuntu/files/mini-soc-responder.py:/usr/local/sbin/mini-soc-responder:ro
+      - ./agent/ubuntu/files/mini-soc-decoy.py:/usr/local/sbin/mini-soc-decoy:ro
     # Chỉ ở mạng agent (nói chuyện với manager) và mạng lab (nhận tấn công);
     # KHÔNG ở mạng backend nên không chạm được indexer/dashboard.
     networks:

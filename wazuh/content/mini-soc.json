@@ -378,6 +378,76 @@
           ]
         }
       ]
+    },
+    {
+      "name": "decoder/mini-soc-decoy/0",
+      "enabled": true,
+      "parents": [
+        "decoder/mini-soc-json/0"
+      ],
+      "metadata": {
+        "title": "mini-SOC decoy",
+        "author": "mini-soc",
+        "description": "File mồi / tài khoản mồi bị đụng tới (mini-soc-decoy).",
+        "module": "decoy",
+        "references": [],
+        "versions": [
+          "Wazuh 5.*"
+        ]
+      },
+      "check": [
+        {
+          "_tmp_json.program": "string_eq(\"mini-soc-decoy\")"
+        }
+      ],
+      "normalize": [
+        {
+          "map": [
+            {
+              "event.kind": "alert"
+            },
+            {
+              "event.category": "array_append(intrusion_detection)"
+            },
+            {
+              "event.type": "array_append(info)"
+            },
+            {
+              "event.dataset": "decoy"
+            },
+            {
+              "event.action": "$_tmp_json.decoy.event"
+            },
+            {
+              "event.outcome": "success"
+            },
+            {
+              "event.reason": "$_tmp_json.decoy.kind"
+            },
+            {
+              "rule.name": "$_tmp_json.decoy.target"
+            },
+            {
+              "file.path": "$_tmp_json.decoy.target"
+            },
+            {
+              "user.name": "$_tmp_json.decoy.user"
+            },
+            {
+              "source.ip": "$_tmp_json.decoy.source_ip"
+            },
+            {
+              "process.command_line": "$_tmp_json.decoy.process"
+            },
+            {
+              "host.hostname": "$_tmp_json.host"
+            },
+            {
+              "_tmp_json": "delete()"
+            }
+          ]
+        }
+      ]
     }
   ],
   "rules": [
@@ -1509,6 +1579,98 @@
         }
       },
       "tags": []
+    },
+    {
+      "metadata": {
+        "title": "Mồi - file mồi bị mở hoặc đọc",
+        "author": "mini-soc",
+        "description": "Một file mồi (honeytoken: thông tin đăng nhập giả trong web root, /root/.aws, /var/backups) bị mở hoặc đọc. Không người dùng hợp lệ nào cần đọc file này: thường là kẻ tấn công đang lục tìm mật khẩu (T1552.001). Sao lưu toàn bộ thư mục cũng chạm vào file này.",
+        "references": [
+          "https://attack.mitre.org/techniques/T1552/"
+        ]
+      },
+      "sigma_id": "b2d4e6f8-1a3c-4e5f-8b7a-9c0d1e2f3c60",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "decoy",
+          "event.reason": "file"
+        }
+      },
+      "tags": [
+        "attack.credential-access",
+        "attack.t1552.001"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0006"
+          ],
+          "name": [
+            "Credential Access"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1552"
+          ],
+          "name": [
+            "Unsecured Credentials"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "Mồi - đăng nhập bằng tài khoản mồi",
+        "author": "mini-soc",
+        "description": "Có người thử đăng nhập / su / sudo bằng tài khoản mồi (chỉ xuất hiện trong file mồi): kẻ tấn công đang dùng thông tin đăng nhập vừa đánh cắp (T1078).",
+        "references": [
+          "https://attack.mitre.org/techniques/T1078/"
+        ]
+      },
+      "sigma_id": "b2d4e6f8-1a3c-4e5f-8b7a-9c0d1e2f3c61",
+      "enabled": true,
+      "status": "experimental",
+      "level": "critical",
+      "logsource": {
+        "product": "mini-soc"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "event.dataset": "decoy",
+          "event.reason": "account"
+        }
+      },
+      "tags": [
+        "attack.initial-access",
+        "attack.t1078"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0001"
+          ],
+          "name": [
+            "Initial Access"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1078"
+          ],
+          "name": [
+            "Valid Accounts"
+          ]
+        }
+      }
     }
   ]
 }

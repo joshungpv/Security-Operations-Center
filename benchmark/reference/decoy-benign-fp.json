@@ -1,0 +1,177 @@
+{
+ "schema": "mini-soc-benchmark/1",
+ "bench_version": "1.0",
+ "label": "decoy-lab",
+ "notes": "",
+ "catalogue": {
+  "name": "techniques",
+  "hash": "42fec6e7288c",
+  "techniques": 0,
+  "only": "T1552.001"
+ },
+ "git": {
+  "commit": "69d0b2f",
+  "branch": "local/all",
+  "dirty": true,
+  "remote": "/home/user/soc"
+ },
+ "host": {
+  "os": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "cpus": 4,
+  "mem_gb": 15.7,
+  "docker": "29.10.2"
+ },
+ "started": "2026-12-30T04:59:35.817Z",
+ "finished": "2026-12-30T05:04:28.104Z",
+ "settings": {
+  "settle_s": 45,
+  "tail_s": 90,
+  "quiet_s": 60
+ },
+ "summary": {
+  "coverage_pct": 0,
+  "detected": 0,
+  "techniques": 0,
+  "medium_plus_pct": 0,
+  "attack_tag_match_pct": 0,
+  "median_first_alert_s": null,
+  "p90_first_alert_s": null,
+  "benign_findings": 12,
+  "benign_medium_plus": 2,
+  "idle_noise_findings": 0,
+  "self_noise_findings": 0,
+  "events_ingested": 626,
+  "total_findings": 29,
+  "startup_s": null,
+  "mem_mb_peak": 4545,
+  "index_store_mb": 301.7
+ },
+ "by_tactic": {},
+ "techniques": [],
+ "benign": {
+  "total": 12,
+  "by_level": {
+   "informational": 6,
+   "low": 4,
+   "medium": 1,
+   "high": 1,
+   "critical": 0
+  },
+  "medium_plus": 2,
+  "rules": [
+   {
+    "title": "Mồi - file mồi bị mở hoặc đọc",
+    "level": "high",
+    "count": 1,
+    "mitre": [
+     "T1552"
+    ]
+   },
+   {
+    "title": "Wazuh FIM - File modified - /var/www/html/index.html",
+    "level": "medium",
+    "count": 1,
+    "mitre": [
+     "T1036",
+     "T1565"
+    ]
+   },
+   {
+    "title": "Failed authentication attempt - victim",
+    "level": "low",
+    "count": 2,
+    "mitre": [
+     "T1078",
+     "T1110"
+    ]
+   },
+   {
+    "title": "SSH connection closed before authentication - 172.30.30.2",
+    "level": "low",
+    "count": 1,
+    "mitre": [
+     "T1046"
+    ]
+   },
+   {
+    "title": "Wazuh FIM - File created - /home/victim/notes.txt",
+    "level": "low",
+    "count": 1,
+    "mitre": [
+     "T1036",
+     "T1105"
+    ]
+   },
+   {
+    "title": "Successful user authentication - victim",
+    "level": "informational",
+    "count": 3,
+    "mitre": [
+     "T1078"
+    ]
+   },
+   {
+    "title": "User logged out - victim",
+    "level": "informational",
+    "count": 3,
+    "mitre": [
+     "T1078"
+    ]
+   }
+  ]
+ },
+ "idle_noise": [],
+ "self_noise": [],
+ "resources": {
+  "containers": {
+   "debian13": {
+    "mem_mb_avg": 86,
+    "mem_mb_peak": 89,
+    "cpu_pct_avg": 1.9
+   },
+   "suricata": {
+    "mem_mb_avg": 0,
+    "mem_mb_peak": 0,
+    "cpu_pct_avg": 0.0
+   },
+   "soc-enricher": {
+    "mem_mb_avg": 17,
+    "mem_mb_peak": 18,
+    "cpu_pct_avg": 0.0
+   },
+   "wazuh.dashboard": {
+    "mem_mb_avg": 306,
+    "mem_mb_peak": 307,
+    "cpu_pct_avg": 0.4
+   },
+   "wazuh.manager": {
+    "mem_mb_avg": 770,
+    "mem_mb_peak": 773,
+    "cpu_pct_avg": 2.5
+   },
+   "wazuh.indexer": {
+    "mem_mb_avg": 3360,
+    "mem_mb_peak": 3362,
+    "cpu_pct_avg": 3.4
+   }
+  },
+  "total_mem_mb_avg": 4540,
+  "total_mem_mb_peak": 4545,
+  "total_cpu_pct_avg": 8.2,
+  "samples": 15
+ },
+ "timeline": {
+  "startup_s": null,
+  "run_start": "2026-12-30T04:59:35.817Z",
+  "quiet_start": "2026-12-30T05:00:05.817Z",
+  "quiet_end": "2026-12-30T05:01:05.817Z",
+  "benign_start": "2026-12-30T05:01:08.817Z",
+  "benign_end": "2026-12-30T05:01:30.104Z",
+  "benign_until": "2026-12-30T05:02:55.104Z",
+  "run_end": "2026-12-30T05:04:28.104Z",
+  "index_store_mb": 301.7,
+  "windows": []
+ },
+ "techniques_meta": {}
+}

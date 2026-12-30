@@ -547,6 +547,7 @@ without waiting for the manager:
 |---|---|---|
 | Reverse shell (shell/netcat/python with an outbound socket) | `revshell-watch.sh` (lab), auditd `key=shell_net` (servers with `--auditd`) | **Block** the destination IP (in + out) and **lock the session** of the user running it (kill its processes, expire the account: also blocks SSH key logins) |
 | Webshell / malware | YARA watcher | Recorded for correlation |
+| Decoy file / decoy account (section 6.9) | `mini-soc-decoy`, auditd `key=decoy` | Decoy-account attempt: **block** the source IP. Decoy-file read: **lock** the user's session if auditd knows for sure who read it |
 | ≥ 2 different kinds of severe signal within 10 minutes | | **Isolate the host**: keep only localhost, the Wazuh manager and admin IPs |
 
 Guardrails are always on:
@@ -576,6 +577,55 @@ the attacker but keeps the path to the manager, then put the responder back in i
 > Limits: the signals are what that host sees by itself; a reverse shell over a legitimate service port or through a relay in
 > the exclusion list is not blocked. IP blocking does little against attackers rotating IPs. Session locking relies on PAM
 > (`usermod --expiredate`), so services that bypass PAM may still let someone in.
+
+### 6.9 Decoy files and decoy accounts (mini-soc-decoy)
+
+`agent/ubuntu/files/mini-soc-decoy.py` plants a few things **no legitimate user needs to touch** and watches them. Every touch
+is therefore an alert with few false positives, and it does not depend on how the attacker writes the command (`cat`,
+`grep -r`, `tar`, a Python script, a web download… all hit the same file):
+
+| Decoy | Default | Alert |
+|---|---|---|
+| Decoy files | `/root/.aws/credentials`, `<web root>/.env.backup`, `/var/backups/db-root.cnf` (fake AWS key / DB password with a unique canary marker) | *Mồi - file mồi bị mở hoặc đọc* (high) |
+| Decoy accounts | `svc-deploy`, `backup-adm`: expired, password locked, `nologin` shell, so **real logins are impossible** | *Mồi - đăng nhập bằng tài khoản mồi* (critical) |
+
+The decoy files point at the decoy accounts: an attacker who tries the "found password" reveals themselves and their source IP.
+The script never overwrites an existing file; `--remove` removes exactly what it created.
+
+- **Watching**: inotify on the decoy files, `auth.log` for the decoy accounts, the Apache/nginx access log for a decoy in the
+  web root (gives the downloader's IP). Without auditd the user who read a file is only **guessed** (a process still holding
+  the file, or a just-run command naming it); if it can't be guessed it stays empty. With `--auditd`, a
+  `-w <decoy> -p rwa -k decoy` rule records the exact user (auid) and program, plus an *auditd - file mồi bị đụng tới* finding.
+- **Response** (when the responder is in `enforce`): a decoy-account login attempt **blocks the source IP**; a decoy-file read
+  **locks the user's session**, but only when auditd says for sure who read it. A web download of a decoy does **not** block
+  the IP automatically (behind a reverse proxy / CDN that IP may be the proxy). Every decoy signal still counts toward the
+  isolation correlation.
+- **Lab**: `debian13` creates the decoys at start (`LAB_DECOYS=yes` in `.env`); FIM is configured to ignore them.
+
+```bash
+docker compose exec debian13 python3 /usr/local/sbin/mini-soc-decoy --list
+docker compose exec debian13 tail -f /var/log/mini-soc/decoy.json
+```
+
+Measured with the benchmark (`benchmark/reference/decoy-*.json`), the `holdout/` evasion set has 3 ways to hunt for passwords that command-line rules struggle with:
+
+| Evasion technique | Decoys OFF | Decoys ON |
+|---|---|---|
+| Python script hunting passwords (no keyword in the command line) | missed | **caught (high)** |
+| `find -exec cat` collecting config files | caught | caught |
+| SSH with a service account found in a file | missed | **caught (critical)** |
+| **Total** | **1/3** | **3/3** |
+
+The decoys catch the two cases command-line monitoring misses, because the signal is touching the decoy, not the wording of the command.
+
+`tests/run-e2e.sh` has a dedicated stage: user victim runs `grep -ri password /var/backups`, the attacker downloads
+`/.env.backup` over the web and tries SSH as `svc-deploy`. It checks that the victim user and the attacker IP are recorded,
+that the responder proposes blocking the attacker IP, and that both decoy findings reach the indexer.
+
+> Known false positive: **backing up a whole directory** that holds a decoy (e.g. `tar` of the web root, rsync of `/root`)
+> also reads it. On servers with a backup job, exclude the decoy from the backup (`tar --exclude=.env.backup`) or move the
+> decoys with `DECOY_FILES` in `/etc/mini-soc/decoy.conf`. Listing commands (`ls`, `find -name`) do not open files and do not
+> alert. An attacker who knows about the decoys can avoid them; decoys are an extra detection layer, not a replacement.
 
 ---
 
