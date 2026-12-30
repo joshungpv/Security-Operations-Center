@@ -69,6 +69,18 @@ $COMPOSE exec -T debian13 ls /var/quarantine
 if docker ps --format '{{.Names}}' | grep -q '^soc-enricher$'; then
   echo "== soc-enricher (5 dòng cuối):"; docker logs soc-enricher 2>&1 | tail -5
 fi
+if docker ps --format '{{.Names}}' | grep -q '^mock-services$'; then
+  echo
+  echo "== Thông báo cảnh báo nghiêm trọng (Telegram / email giả lập)"
+  reqs=$(docker exec mock-services wget -qO- http://127.0.0.1:8000/_requests 2>/dev/null)
+  tg=$(printf '%s' "$reqs" | grep -o '/telegram/bot[^"]*/sendMessage' | wc -l)
+  ml=$(printf '%s' "$reqs" | grep -o '"method": "SMTP"' | wc -l)
+  for pair in "Telegram:$tg" "Email:$ml"; do
+    n="${pair#*:}"
+    if [ "$n" -gt 0 ]; then printf '%-6s %6s   %s\n' "PASS" "$n" "${pair%%:*} nhận tin cho finding critical"
+    else printf '%-6s %6s   %s\n' "FAIL" "0" "${pair%%:*} không nhận được tin nào"; fail=1; fi
+  done
+fi
 echo
 echo "== (thông tin) Reverse shell fileless — phát hiện tiến trình phụ thuộc thời điểm quét"
 rs=$(q 'wazuh-findings-v5-*/_count' "{\"query\":{\"bool\":{\"filter\":[{\"range\":{\"@timestamp\":{\"gte\":\"$START\"}}},{\"wildcard\":{\"wazuh.rule.title\":{\"value\":\"*Reverse shell - tiến trình*\"}}}]}}}" | sed -n 's/.*"count":\([0-9]*\).*/\1/p')

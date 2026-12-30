@@ -294,6 +294,8 @@ rồi xoá agent trên dashboard (Agents) và bỏ IP khỏi `AGENT_ALLOWED_SOUR
 VirusTotal Public API giới hạn 4 request/phút, 500/ngày và không dùng cho mục đích thương mại. Với LLM, nên dùng
 mô hình chạy nội bộ vì nội dung cảnh báo (IP, user, đường dẫn) sẽ được gửi đi.
 
+**Báo cảnh báo nghiêm trọng qua Telegram/email (tuỳ chọn)**: điền `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` và/hoặc `SMTP_*` + `EMAIL_TO` trong `.env.prod`, chạy với `--profile enrich`, rồi `docker exec soc-enricher python3 /app/enricher.py --test-notify`. Mặc định chỉ gửi mức critical, tối đa 20 tin/giờ (xem [README mục 7](../README.vi.md#7-tích-hợp-virustotal-otx-llm-telegramemail-shuffle--jira)).
+
 ## 11. Mở rộng khi có nhiều server
 
 - **Tới khoảng 100 server**: một máy quản lý mạnh hơn (bảng ở mục 3) là đủ. Tăng `INDEXER_HEAP_SIZE` (tối đa khoảng 1/2 RAM, không quá 31g), theo dõi dung lượng đĩa.

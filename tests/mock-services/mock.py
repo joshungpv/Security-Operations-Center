@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Mock VirusTotal / OTX / LLM / Shuffle / Jira để kiểm thử soc-enricher mà không cần API key thật.
-GET /_requests trả về toàn bộ request đã nhận (dùng trong tests/verify.sh)."""
-import json, re
+"""Mock VirusTotal / OTX / LLM / Shuffle / Jira / Telegram Bot API / máy chủ SMTP để kiểm thử
+soc-enricher mà không cần API key thật.
+GET /_requests trả về toàn bộ request đã nhận (HTTP và thư SMTP, thư có "method": "SMTP")."""
+import json, os, re, socketserver, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 LOG = []
@@ -49,9 +50,59 @@ class H(BaseHTTPRequestHandler):
                 "- Phát hiện mô phỏng (mock LLM).\n- Mức độ: cao.\n- Cô lập máy, đổi mật khẩu."}}]})
         if self.path.startswith("/shuffle/"):
             return self._send(200, {"success": True, "execution_id": "mock-exec"})
+        if re.match(r"^/telegram/bot[^/]+/sendMessage$", self.path):
+            if not isinstance(body, dict) or not body.get("chat_id") or not body.get("text"):
+                return self._send(400, {"ok": False, "description": "Bad Request: chat_id/text required"})
+            return self._send(200, {"ok": True, "result": {"message_id": len(LOG)}})
         if self.path == "/jira/rest/api/3/issue":
             return self._send(201, {"id": "10001", "key": f"SOC-{len(LOG)}"})
         self._send(404, {"error": "not found"})
 
 
-ThreadingHTTPServer(("0.0.0.0", 8000), H).serve_forever()
+class SMTP(socketserver.StreamRequestHandler):
+    """SMTP tối giản (không TLS, nhận AUTH bất kỳ): đủ để kiểm thử smtplib gửi thư."""
+
+    def w(self, line):
+        self.wfile.write((line + "\r\n").encode())
+
+    def handle(self):
+        self.w("220 mock-smtp ESMTP")
+        mail = {"method": "SMTP", "from": None, "to": [], "data": ""}
+        while True:
+            line = self.rfile.readline().decode(errors="replace").rstrip("\r\n")
+            if not line:
+                return
+            cmd = line.split(" ", 1)[0].upper()
+            if cmd in ("EHLO", "HELO"):
+                self.wfile.write(b"250-mock-smtp\r\n250-AUTH PLAIN LOGIN\r\n250 OK\r\n")
+            elif cmd == "AUTH":
+                mail["auth"] = True
+                self.w("235 OK")
+            elif cmd == "MAIL":
+                mail["from"] = line[10:].strip()
+                self.w("250 OK")
+            elif cmd == "RCPT":
+                mail["to"].append(line[8:].strip())
+                self.w("250 OK")
+            elif cmd == "DATA":
+                self.w("354 end with .")
+                buf = []
+                while True:
+                    d = self.rfile.readline().decode(errors="replace")
+                    if d in (".\r\n", ".\n", ""):
+                        break
+                    buf.append(d)
+                mail["data"] = "".join(buf)
+                LOG.append(dict(mail))
+                self.w("250 queued")
+            elif cmd == "QUIT":
+                self.w("221 bye")
+                return
+            else:
+                self.w("250 OK")
+
+
+socketserver.ThreadingTCPServer.allow_reuse_address = True
+smtp = socketserver.ThreadingTCPServer(("0.0.0.0", int(os.environ.get("MOCK_SMTP_PORT", 2525))), SMTP)
+threading.Thread(target=smtp.serve_forever, daemon=True).start()
+ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("MOCK_HTTP_PORT", 8000))), H).serve_forever()

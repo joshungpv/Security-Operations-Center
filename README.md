@@ -33,7 +33,7 @@ One command to build it, one command to attack it and check that Wazuh detected 
 4. [Quick start](#4-quick-start)
 5. [Attack simulation and test results](#5-attack-simulation-and-test-results)
 6. [How the components work](#6-how-the-components-work)
-7. [Integrations: VirusTotal, OTX, LLM, Shuffle → Jira](#7-integrations-virustotal-otx-llm-shuffle--jira)
+7. [Integrations: VirusTotal, OTX, LLM, Telegram/email, Shuffle → Jira](#7-integrations-virustotal-otx-llm-telegramemail-shuffle--jira)
 8. [Connecting Windows 11 + Sysmon](#8-connecting-windows-11--sysmon)
 9. [Environment variables](#9-environment-variables)
 10. [Day-to-day operations](#10-day-to-day-operations)
@@ -539,7 +539,7 @@ root can remove `/etc/ld.so.preload`.
 
 ---
 
-## 7. Integrations: VirusTotal, OTX, LLM, Shuffle → Jira
+## 7. Integrations: VirusTotal, OTX, LLM, Telegram/email, Shuffle → Jira
 
 `soc-enricher` (`integrations/soc-enricher/enricher.py`, Python standard library only) reads new findings from
 `wazuh-findings-v5-*` at level ≥ `MIN_LEVEL`, groups duplicates within `DEDUP_WINDOW_MINUTES`, then:
@@ -560,6 +560,38 @@ With no keys at all, the service still runs and only writes `soc-enriched-alerts
 `LLM_BASE_URL=http://<ollama-host>:11434/v1`, `LLM_API_KEY=ollama`). `LLM_PROVIDER=anthropic` calls the Messages API.
 Set `LLM_MODEL` to the model name of the provider you use. Set `LLM_LANGUAGE=English` for English summaries
 (default: Vietnamese).
+
+### Critical alert notifications via Telegram / email
+
+**Off** by default. Once you fill in a Telegram token and/or an SMTP server in `.env`, `soc-enricher` sends a short
+message for every finding at `NOTIFY_MIN_LEVEL` or above (default `critical`): alert name, host, source/destination IP,
+file, MITRE IDs, time, VirusTotal detections and the LLM summary when present.
+
+```bash
+# .env
+TELEGRAM_BOT_TOKEN=123456:ABC...      # create a bot with @BotFather
+TELEGRAM_CHAT_ID=-1001234567890       # your chat or the on-call group (groups are usually negative)
+SMTP_HOST=smtp.example.com            # email is optional and can be used together with Telegram
+SMTP_USER=soc@example.com
+SMTP_PASSWORD=...                     # use an app password for Gmail / Microsoft 365
+EMAIL_TO=oncall@example.com,lead@example.com
+
+docker compose up -d soc-enricher                                     # production: add --profile enrich
+docker compose exec soc-enricher python3 /app/enricher.py --test-notify   # send one test message
+```
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `NOTIFY_MIN_LEVEL` | `critical` | Lowest level sent. Use `high` to get more |
+| `NOTIFY_MAX_PER_HOUR` | `20` | Messages per hour; above that, alerts are folded into **one summary message** when there is room, so a noisy attack does not flood your phone |
+| `SMTP_SECURITY` | `starttls` | `starttls` (587), `ssl` (465), `none` (internal networks only) |
+| `DASHBOARD_URL` | empty | Dashboard link added to each message |
+| `TELEGRAM_API_URL` | `https://api.telegram.org` | Only change it to test against the mock service |
+
+The same alert (same rule, host, IP, file) is sent once per `DEDUP_WINDOW_MINUTES`. Messages leave your network:
+they contain host names, IPs and file paths. Tested against a mock Telegram Bot API and a mock SMTP server
+(`python3 tests/test-notify.py`, and `tests/run-e2e.sh` with `tests/docker-compose.mock.yml`); not yet tested with a real
+Telegram bot or mailbox.
 
 ### Shuffle → Jira Service Management
 
@@ -640,6 +672,7 @@ See `.env.example` for the full list (comments in Vietnamese). The common ones:
 | `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_LANGUAGE` | empty / `Vietnamese` | Turn on LLM summaries |
 | `SHUFFLE_WEBHOOK_URL` | empty | Send alerts to Shuffle |
 | `JIRA_DIRECT`, `JIRA_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, `JIRA_PROJECT_KEY` | `false` / empty | Create Jira tickets directly |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `SMTP_*`, `EMAIL_TO`, `NOTIFY_MIN_LEVEL` | empty / `critical` | Send critical alerts via Telegram / email (section 7) |
 
 ---
 

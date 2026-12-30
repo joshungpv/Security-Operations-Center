@@ -33,7 +33,7 @@ Một lệnh để dựng, một lệnh để tấn công thử và kiểm tra W
 4. [Cài đặt nhanh](#4-cài-đặt-nhanh)
 5. [Mô phỏng tấn công và kết quả kiểm thử](#5-mô-phỏng-tấn-công-và-kết-quả-kiểm-thử)
 6. [Các thành phần hoạt động thế nào](#6-các-thành-phần-hoạt-động-thế-nào)
-7. [Tích hợp: VirusTotal, OTX, LLM, Shuffle → Jira](#7-tích-hợp-virustotal-otx-llm-shuffle--jira)
+7. [Tích hợp: VirusTotal, OTX, LLM, Telegram/email, Shuffle → Jira](#7-tích-hợp-virustotal-otx-llm-telegramemail-shuffle--jira)
 8. [Kết nối Windows 11 + Sysmon](#8-kết-nối-windows-11--sysmon)
 9. [Biến môi trường](#9-biến-môi-trường)
 10. [Vận hành hằng ngày](#10-vận-hành-hằng-ngày)
@@ -517,7 +517,7 @@ có hoạt động bình thường, RAM không đổi; số sự kiện vào ind
 
 ---
 
-## 7. Tích hợp: VirusTotal, OTX, LLM, Shuffle → Jira
+## 7. Tích hợp: VirusTotal, OTX, LLM, Telegram/email, Shuffle → Jira
 
 `soc-enricher` (`integrations/soc-enricher/enricher.py`, chỉ dùng thư viện chuẩn Python) đọc finding mới từ
 `wazuh-findings-v5-*` có mức ≥ `MIN_LEVEL`, gộp trùng trong `DEDUP_WINDOW_MINUTES`, rồi:
@@ -537,6 +537,38 @@ Không có key nào thì service vẫn chạy và chỉ ghi `soc-enriched-alerts
 **LLM:** `LLM_PROVIDER=openai` dùng cho mọi API tương thích OpenAI (OpenAI, OpenRouter, vLLM, LM Studio, **Ollama**:
 `LLM_BASE_URL=http://<ollama-host>:11434/v1`, `LLM_API_KEY=ollama`). `LLM_PROVIDER=anthropic` gọi Messages API.
 Đặt `LLM_MODEL` theo tên model của nhà cung cấp bạn dùng.
+
+### Thông báo cảnh báo nghiêm trọng qua Telegram / email
+
+Mặc định **tắt**. Khi điền token Telegram và/hoặc máy chủ SMTP trong `.env`, `soc-enricher` gửi một tin ngắn cho
+mỗi finding từ mức `NOTIFY_MIN_LEVEL` trở lên (mặc định `critical`): tên cảnh báo, máy, IP nguồn/đích, file,
+mã MITRE, thời điểm, số engine VirusTotal báo độc và tóm tắt LLM nếu có.
+
+```bash
+# .env
+TELEGRAM_BOT_TOKEN=123456:ABC...      # tạo bot với @BotFather
+TELEGRAM_CHAT_ID=-1001234567890       # chat của bạn hoặc nhóm trực (nhóm thường là số âm)
+SMTP_HOST=smtp.example.com            # email: tuỳ chọn, dùng cùng lúc với Telegram được
+SMTP_USER=soc@example.com
+SMTP_PASSWORD=...                     # với Gmail/Microsoft 365 dùng app password
+EMAIL_TO=oncall@example.com,lead@example.com
+
+docker compose up -d soc-enricher                                     # production: thêm --profile enrich
+docker compose exec soc-enricher python3 /app/enricher.py --test-notify   # gửi 1 tin thử
+```
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `NOTIFY_MIN_LEVEL` | `critical` | Mức thấp nhất được gửi. Đặt `high` nếu muốn nhận nhiều hơn |
+| `NOTIFY_MAX_PER_HOUR` | `20` | Tối đa số tin mỗi giờ; vượt thì gom lại thành **một tin tổng hợp** khi có chỗ, để một đợt tấn công ồn ào không làm ngập điện thoại |
+| `SMTP_SECURITY` | `starttls` | `starttls` (587), `ssl` (465), `none` (chỉ trong mạng nội bộ) |
+| `DASHBOARD_URL` | trống | Đường dẫn dashboard đính kèm trong tin |
+| `TELEGRAM_API_URL` | `https://api.telegram.org` | Chỉ đổi khi kiểm thử với dịch vụ giả lập |
+
+Cùng một cảnh báo (cùng rule, máy, IP, file) chỉ gửi một lần trong `DEDUP_WINDOW_MINUTES`. Tin gửi qua Telegram/email
+đi ra ngoài mạng của bạn: nội dung có tên máy, IP, đường dẫn file. Đã kiểm thử bằng Telegram Bot API và máy chủ SMTP
+giả lập (`python3 tests/test-notify.py`, và `tests/run-e2e.sh` khi chạy kèm `tests/docker-compose.mock.yml`); chưa thử với
+bot Telegram và hộp thư thật.
 
 ### Shuffle → Jira Service Management
 
@@ -616,6 +648,7 @@ Xem đầy đủ trong `.env.example`. Hay dùng:
 | `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | trống | Bật tóm tắt bằng LLM |
 | `SHUFFLE_WEBHOOK_URL` | trống | Gửi cảnh báo sang Shuffle |
 | `JIRA_DIRECT`, `JIRA_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, `JIRA_PROJECT_KEY` | `false` / trống | Tạo ticket Jira trực tiếp |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `SMTP_*`, `EMAIL_TO`, `NOTIFY_MIN_LEVEL` | trống / `critical` | Gửi cảnh báo nghiêm trọng qua Telegram / email (mục 7) |
 
 ---
 
