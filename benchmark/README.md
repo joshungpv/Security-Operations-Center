@@ -66,6 +66,10 @@ python3 benchmark/bench.py --label baseline           # measure the running lab 
 python3 benchmark/bench.py --label baseline-holdout --catalogue holdout   # evasion variants (~17 min)
 python3 benchmark/bench.py --rescore benchmark/results/<file>.json   # re-score a run while its data is still in the indexer
 python3 benchmark/bench.py --label try --only T1046-port-scan,T1190-sqli --skip-benign   # quick check
+
+# AI agent attacker (README section 5): agent picks the next technique each round; attacker stays lab-only.
+python3 benchmark/ai_attacker.py --scripted --response enforce   # fixed playbook, no API key
+AI_ATTACKER_MODEL=claude-haiku-5-5 python3 benchmark/ai_attacker.py --response enforce   # Claude drives (key in .env)
 ```
 
 If the lab runs with several compose files, set `COMPOSE` for `--fresh`, e.g.

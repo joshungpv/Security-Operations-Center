@@ -336,6 +336,28 @@ theo dõi tức thời cả `/etc` và giám sát dòng lệnh (snoopy, mục 6.
 
 Chi tiết chỉ số và quy trình cho bản fork: [benchmark/README.vi.md](benchmark/README.vi.md).
 
+**AI agent tấn công trong lab cô lập:** [`benchmark/ai_attacker.py`](benchmark/ai_attacker.py) cho một agent (Claude,
+hoặc playbook cố định khi không có API key) đóng vai kẻ tấn công: mỗi vòng nó nhìn kết quả bước trước rồi tự chọn
+bước tiếp theo trong thực đơn kỹ thuật có sẵn của lab. **An toàn:** container attacker chỉ ở mạng lab, không ra
+Internet, mọi lệnh vẫn qua rào chắn mục tiêu lab; "bộ não" (gọi LLM) chạy ở máy chủ, API key không bao giờ vào
+container attacker; agent chỉ chọn trong menu cố định, không tự sinh mã tấn công mới.
+
+```bash
+python3 benchmark/ai_attacker.py --scripted --response enforce     # playbook cố định, không cần API key
+AI_ATTACKER_MODEL=claude-haiku-5-5 python3 benchmark/ai_attacker.py --response enforce   # để Claude tự lái
+```
+
+Một lượt tham chiếu (playbook cố định, responder `enforce`, `benchmark/reference/ai-attacker-enforce.json`):
+
+| Chỉ số | Kết quả |
+|---|---|
+| Bước agent chạy | 9 (trinh sát → web → thả mã độc → bền bỉ → reverse shell → rút dữ liệu → leo thang → dò SSH) |
+| Phát hiện (có finding trong cửa sổ thời gian của bước) | 9/9 (100%) |
+| Finding gắn đúng mã ATT&CK | 6/9 (67%) — vài rule Suricata không gắn mã nên thấp hơn |
+| Thời gian ngăn chặn (chặn IP + khoá phiên sau reverse shell) | 7,1s |
+
+Để Claude tự lái, điền `ANTHROPIC_API_KEY` vào `.env`; chưa thử với LLM thật trong lần dựng này.
+
 **Bản production trên Ubuntu thật (có auditd):** [benchmark/prod/](benchmark/prod/README.vi.md) đo 32 kỹ thuật tại chỗ trên
 một máy thử: 27/32 phát hiện, 75% ở mức medium trở lên (kernel thật, auditd thật; máy thử không có systemd, xem lưu ý trong đó).
 

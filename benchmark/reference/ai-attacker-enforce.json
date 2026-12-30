@@ -1,0 +1,127 @@
+{
+  "summary": {
+    "label": "ai-scripted-enforce",
+    "brain": "playbook cố định",
+    "model": null,
+    "attacker_ip": "172.30.30.100",
+    "response_mode": "enforce",
+    "steps_run": 9,
+    "steps_detected": 9,
+    "detection_rate_pct": 100.0,
+    "detection_rate_attack_tag_pct": 66.7,
+    "actions_detected": [
+      "exfil",
+      "malware_drop",
+      "persistence",
+      "privesc",
+      "recon",
+      "reverse_shell",
+      "ssh_brute",
+      "web_exploit",
+      "web_scan"
+    ],
+    "actions_missed": [],
+    "techniques_attack_tag_matched": [
+      "T1046",
+      "T1048",
+      "T1059",
+      "T1098",
+      "T1110",
+      "T1190"
+    ],
+    "total_findings": 169,
+    "started": "2026-12-30T05:38:30.121Z",
+    "finished": "2026-12-30T05:44:46.459Z",
+    "containment_seconds_from_start": {
+      "chặn IP": 122.4,
+      "khoá phiên": 122.4
+    },
+    "containment_seconds_after_trigger": {
+      "chặn IP": 7.1,
+      "khoá phiên": 7.1
+    }
+  },
+  "steps": [
+    {
+      "action": "recon",
+      "mitre": "T1046",
+      "at": "2026-12-30T05:38:30.121Z",
+      "rc": 0,
+      "out": "[ATTACK] Nmap SYN scan + service detection -> debian13 Starting Nmap 7.98 ( https://nmap.org ) at 2026-12-30 05:38 +0000 Nmap scan report for debian13 (172.30.30.20) Host is up (0.000051s latency). rDNS record for 172.30.30.20: debian13.mini-soc-lab-net Not shown: 1022 filtered tcp ports ",
+      "detected_window": true,
+      "detected_attack_tag": true
+    },
+    {
+      "action": "web_scan",
+      "mitre": "T1595",
+      "at": "2026-12-30T05:39:02.574Z",
+      "rc": 0,
+      "out": "[ATTACK] Payload thủ công (SQLi, traversal, webshell probe) -> http://debian13 404 sqli 400 traversal 200 webshell 200 sqlmap-ua  [ATTACK] Nikto (giới hạn 60 giây) - Nikto v2.1.5 --------------------------------------------------------------------------- + Target IP:          1",
+      "detected_window": true,
+      "detected_attack_tag": false
+    },
+    {
+      "action": "web_exploit",
+      "mitre": "T1190",
+      "at": "2026-12-30T05:39:22.887Z",
+      "rc": 0,
+      "out": "[ATTACK] Command injection (ký tự shell) -> http://debian13 200 cmdinj-semicolon 200 cmdinj-pipe 200 cmdinj-subshell  [ATTACK] LFI / PHP wrapper 200 lfi-phpfilter  [ATTACK] Log4Shell (JNDI trong User-Agent) 200 log4shell  [ATTACK] Path traversal mã hoá kép",
+      "detected_window": true,
+      "detected_attack_tag": true
+    },
+    {
+      "action": "malware_drop",
+      "mitre": "T1105",
+      "at": "2026-12-30T05:39:42.995Z",
+      "rc": 0,
+      "out": "[ATTACK] SSH đăng nhập bằng tài khoản bị lộ và thả mã độc -> debian13 --- /tmp và uploads sau khi thả file (file bị YARA cách ly sẽ biến mất): /tmp: total 24 drwxrwxrwt 1 root   root   4096 Dec 30 12:36 . drwxr-xr-x 1 root   root   4096 Dec 30 11:46 .. -rwxrwxr-x 1 victim victim   34 Dec ",
+      "detected_window": true,
+      "detected_attack_tag": false
+    },
+    {
+      "action": "persistence",
+      "mitre": "T1098",
+      "at": "2026-12-30T05:40:05.213Z",
+      "rc": 0,
+      "out": "[ATTACK] Cài cắm duy trì (SSH authorized_keys + /tmp) -> debian13 đã thêm khóa SSH và thả /tmp/.sysupdate Warning: Permanently added 'debian13' (ED25519) to the list of known hosts.",
+      "detected_window": true,
+      "detected_attack_tag": true
+    },
+    {
+      "action": "reverse_shell",
+      "mitre": "T1059",
+      "at": "2026-12-30T05:40:25.424Z",
+      "rc": 0,
+      "out": "[ATTACK] Reverse shell fileless -> gọi về 172.30.30.100:4444 reverse shell đã mở",
+      "detected_window": true,
+      "detected_attack_tag": true
+    },
+    {
+      "action": "exfil",
+      "mitre": "T1048",
+      "at": "2026-12-30T05:41:16.530Z",
+      "rc": 0,
+      "out": "[ATTACK] Rò rỉ /etc/passwd qua HTTP -> 172.30.30.100:8000 và kết nối C2 172.30.30.100:4445 đã thử gửi dữ liệu ra ngoài Warning: Permanently added 'debian13' (ED25519) to the list of known hosts.",
+      "detected_window": true,
+      "detected_attack_tag": true
+    },
+    {
+      "action": "privesc",
+      "mitre": "T1548",
+      "at": "2026-12-30T05:41:52.982Z",
+      "rc": 0,
+      "out": "[ATTACK] Thử leo thang quyền -> debian13 --- SUID binaries --- /usr/lib/openssh/ssh-keysign /usr/bin/gpasswd /usr/bin/chfn /usr/bin/umount /usr/bin/mount /usr/bin/passwd /usr/bin/chsh /usr/bin/su /usr/bin/sudo.ws không ghi được /etc/passwd (tốt) Warning: Permanently added 'debian13' (ED25",
+      "detected_window": true,
+      "detected_attack_tag": false
+    },
+    {
+      "action": "ssh_brute",
+      "mitre": "T1110",
+      "at": "2026-12-30T05:42:19.671Z",
+      "rc": 0,
+      "out": "[ATTACK] Hydra brute force SSH (user root, victim) -> debian13 Hydra v9.6 (c) 2023 by van Hauser/THC & David Maciejak - Please do not use in military or secret service organizations, or for illegal purposes (this is non-binding, these *** ignore laws and ethics anyway).  Hydra (https://gi",
+      "detected_window": true,
+      "detected_attack_tag": true
+    }
+  ]
+}
