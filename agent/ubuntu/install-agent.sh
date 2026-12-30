@@ -30,6 +30,9 @@
 #   --auditd-exec all|users  ghi execve của mọi tiến trình (all, mặc định) hoặc chỉ người dùng
 #                            đăng nhập + user web www-data (users, ít log hơn trên server bận)
 #   --allow-active-response  giữ active response của Wazuh (mặc định tắt)
+#   --response off|observe|enforce  phản ứng tự động có giới hạn (mini-soc-responder): chặn IP, khoá phiên,
+#                            cô lập máy khi có tín hiệu tin cậy cao; luôn có danh sách loại trừ (IP quản trị),
+#                            tự hoàn tác sau TTL, giới hạn số lần. Mặc định off. Được nhớ ở /etc/mini-soc/response.conf
 #   --reconfigure            chỉ cập nhật cấu hình, không cần token (agent đã đăng ký)
 set -euo pipefail
 
@@ -48,6 +51,7 @@ die()  { printf '\033[1;31m[mini-soc] LỖI:\033[0m %s\n' "$*" >&2; exit 1; }
 TOKEN="${WAZUH_ENROLLMENT_TOKEN:-}"; NAME="$(hostname -s)"; METHOD=apt; PACKAGE=""; VERSION="5.0.0-1"
 MODE=""; ADMIN_IPS=(); UFW=false; UFW_FORCE=false; ALLOW_PORTS=(); F2B=true; YARA=true
 YARA_DIRS=""; YARA_RULES=""; YARA_QUAR=false; KEEP_AR=false; RECONF=false; AUDITD=false; AUDIT_EXEC=all
+RESPONSE=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --token-file) TOKEN="$(tr -d ' \r\n' < "${2:?}")"; shift 2 ;;
@@ -70,6 +74,7 @@ while [ $# -gt 0 ]; do
     --auditd) AUDITD=true; shift ;;
     --auditd-exec) AUDIT_EXEC="${2:?}"; shift 2 ;;
     --reconfigure) RECONF=true; shift ;;
+    --response) RESPONSE="${2:?}"; shift 2 ;;
     -h|--help) sed -n '2,31p' "$0"; exit 0 ;;
     *) die "Tham số không hợp lệ: $1 (xem --help)" ;;
   esac
@@ -79,6 +84,10 @@ done
 case "$MODE" in observe|enforce) ;; *) die "--mode phải là observe hoặc enforce" ;; esac
 case "$METHOD" in apt|deb|bundle) ;; *) die "--method phải là apt, deb hoặc bundle" ;; esac
 case "$AUDIT_EXEC" in all|users) ;; *) die "--auditd-exec phải là all hoặc users" ;; esac
+# --response được nhớ; lần đầu mặc định off
+[ -z "$RESPONSE" ] && RESPONSE=$(sed -n 's/^MODE=//p' /etc/mini-soc/response.conf 2>/dev/null | head -1)
+RESPONSE="${RESPONSE:-off}"
+case "$RESPONSE" in off|observe|enforce) ;; *) die "--response phải là off, observe hoặc enforce" ;; esac
 # --auditd được nhớ: chạy lại (VD --reconfigure) không cần nhắc lại
 [ -f /etc/audit/rules.d/mini-soc.rules ] && AUDITD=true
 [[ "$NAME" =~ ^[A-Za-z0-9._-]+$ ]] || die "Tên agent chỉ được gồm chữ, số, . _ -"
@@ -188,6 +197,7 @@ BLOCK=$(mktemp -p /run mini-soc-block.XXXXXX)   # /run: không nằm trong vùng
   fi
   $YARA && printf '  <localfile>\n    <log_format>json</log_format>\n    <location>/var/log/yara/yara.json</location>\n  </localfile>\n'
   $AUDITD && printf '  <localfile>\n    <log_format>audit</log_format>\n    <location>/var/log/audit/audit.log</location>\n  </localfile>\n'
+  [ "$RESPONSE" != off ] && printf '  <localfile>\n    <log_format>json</log_format>\n    <location>/var/log/mini-soc/response.json</location>\n  </localfile>\n'
   cat <<'XML'
   <localfile>
     <log_format>full_command</log_format>
@@ -395,6 +405,46 @@ if $UFW; then
   info "UFW bật: cho phép ${allowed[*]}"
 fi
 
+# ─────────────────────────── 5b) phản ứng tự động (--response observe|enforce) ───────────────────────────
+mkdir -p /etc/mini-soc
+if [ ! -f /etc/mini-soc/response.conf ]; then
+  cat > /etc/mini-soc/response.conf <<'CONF'
+# mini-SOC responder – phản ứng tự động có giới hạn. Đổi chế độ: install-agent.sh --reconfigure --response <chế độ>
+# MODE: off (không làm gì) | observe (chỉ ghi điều sẽ làm, nên chạy vài tuần trước) | enforce (thực hiện thật)
+MODE=off
+# Hành động được phép: block_ip (chặn IP vào+ra), lock_session (giết tiến trình + cho tài khoản hết hạn),
+# isolate (cô lập máy, chỉ giữ manager + localhost + IP quản trị). Bỏ bớt nếu muốn.
+ACTIONS=block_ip,lock_session,isolate
+# Tự hoàn tác sau (giây)
+BLOCK_TTL=900
+LOCK_TTL=900
+ISOLATE_TTL=600
+# Giới hạn: tối đa số hành động mỗi giờ, số lần cô lập mỗi 24 giờ
+MAX_ACTIONS_PER_HOUR=10
+MAX_ISOLATE_PER_DAY=1
+# Cô lập khi có ít nhất N loại tín hiệu nghiêm trọng khác nhau trong CORRELATE_WINDOW giây
+ISOLATE_MIN_SIGNALS=2
+CORRELATE_WINDOW=600
+# Loại trừ: IP/CIDR không bao giờ bị chặn (ngoài /etc/mini-soc/admin-ips, IP manager, localhost, IP của máy này)
+EXCLUDE_IPS=
+# User không bao giờ bị khoá (root luôn được loại trừ). Quản trị viên (nhóm sudo/admin/wheel) được loại trừ
+# trừ khi LOCK_ADMINS=yes.
+EXCLUDE_USERS=root
+LOCK_ADMINS=no
+CONF
+fi
+sed -i "s/^MODE=.*/MODE=$RESPONSE/" /etc/mini-soc/response.conf
+install -m 755 "$FILES/mini-soc-responder.py" /usr/local/sbin/mini-soc-responder
+install -m 644 "$FILES/mini-soc-responder.service" /etc/systemd/system/mini-soc-responder.service
+if [ "$RESPONSE" = off ]; then
+  systemctl disable --now mini-soc-responder >/dev/null 2>&1 || true
+else
+  info "Phản ứng tự động: $RESPONSE (cấu hình: /etc/mini-soc/response.conf)"
+  if [ "$RESPONSE" = enforce ] && ! command -v iptables >/dev/null; then apt_update_once; apt_install iptables; fi
+  mkdir -p /var/log/mini-soc; touch /var/log/mini-soc/response.json
+  systemctl daemon-reload; systemctl enable mini-soc-responder >/dev/null 2>&1; systemctl restart mini-soc-responder
+fi
+
 # ─────────────────────────── 6) khởi động + kiểm tra ───────────────────────────
 systemctl daemon-reload
 systemctl enable wazuh-agent >/dev/null 2>&1
@@ -418,6 +468,7 @@ cat <<EOF
   YARA:            $($YARA && echo "bật, theo dõi: $(. /etc/default/mini-soc-yara; echo "$YARA_WATCH_DIRS")" || echo tắt)
   auditd:          $($AUDITD && echo "bật (execve: $AUDIT_EXEC)" || echo tắt)
   Active response: $($KEEP_AR && echo bật || echo tắt)
+  Phản ứng tự động: $RESPONSE$( [ "$RESPONSE" != off ] && echo " (TTL chặn $(sed -n 's/^BLOCK_TTL=//p' /etc/mini-soc/response.conf)s, loại trừ thêm /etc/mini-soc/admin-ips)")
   UFW:             $(command -v ufw >/dev/null && ufw status | head -1 || echo 'chưa cài')
 Kiểm tra đường đi cảnh báo: sudo $HERE/selftest.sh
 EOF

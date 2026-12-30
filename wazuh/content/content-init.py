@@ -178,13 +178,94 @@ def find_in_space(index, field, value, space):
     return hits[0]["_source"]["document"] if hits else None
 
 
+
+def _differs(want, have):
+    """True nếu một trường có trong file nội dung (want) khác bản đang lưu (have)."""
+    if isinstance(want, dict):
+        if not isinstance(have, dict):
+            return True
+        return any(_differs(v, have.get(k)) for k, v in want.items())
+    if isinstance(want, list):
+        return not isinstance(have, list) or len(want) != len(have) or any(_differs(a, b) for a, b in zip(want, have))
+    return want != have
+
+
+def promote():
+    for src in ("draft", "test"):
+        st, prev = call("GET", f"{CM}/promote?space={src}")
+        if st != 200:
+            sys.exit(f"[content-init] lỗi xem trước promote {src}: {st} {prev}")
+        st, res = call("POST", f"{CM}/promote", {"space": src, "changes": prev["changes"]})
+        print(f"[content-init] promote {src} -> {'test' if src == 'draft' else 'custom'}: {st} {res}")
+        if st != 200:
+            sys.exit(1)
+        time.sleep(3)
+
+
+def sync_existing(spec, with_decoders):
+    """Máy quản lý đã dựng từ bản cũ: thêm decoder/rule mới và cập nhật cái đã đổi (qua space draft rồi
+    promote), để chạy lại content-init là nhận nội dung mới mà không phải xoá dữ liệu."""
+    global CHANGED
+    title = spec["integration"]["metadata"]["title"]
+    integ = find_in_space("wazuh-threatintel-integrations", "document.metadata.title", title, "draft")
+    if not integ:
+        print(f"[content-init] ! không thấy integration '{title}' ở space draft, bỏ qua đồng bộ")
+        return False
+    changed = 0
+    items = ([("decoders", "document.name", d["name"], d) for d in spec.get("decoders", [])] if with_decoders else [])
+    items += [("rules", "document.metadata.title", r["metadata"]["title"], r) for r in spec["rules"]]
+    for kind, field, key, res in items:
+        have = find_in_space(f"wazuh-threatintel-{kind}", field, key, "draft")
+        if not have:
+            st, out = call("POST", f"{CM}/{kind}", {"integration": integ["id"], "resource": res})
+            print(f"[content-init] + {kind[:-1]} mới '{key}': {st}")
+        elif _differs(res, have):
+            st, out = call("PUT", f"{CM}/{kind}/{have['id']}", {"resource": res})
+            print(f"[content-init] ~ cập nhật {kind[:-1]} '{key}': {st}")
+        else:
+            continue
+        if st not in (200, 201):
+            sys.exit(f"[content-init] lỗi đồng bộ {kind[:-1]} '{key}': {st} {out}")
+        changed += 1
+    if changed:
+        promote()
+        CHANGED = True
+    return bool(changed)
+
+
+def sync_detector_rules(name, rule_titles):
+    """Gắn thêm rule mới (space custom) vào detector đã có."""
+    hits = detectors_named(name)
+    if not hits:
+        return
+    want = []
+    for t in rule_titles:
+        doc = find_in_space("wazuh-threatintel-rules", "document.metadata.title", t, "custom")
+        if doc:
+            want.append(doc["id"])
+    st, res = call("GET", f"/_plugins/_security_analytics/detectors/{hits[0]['_id']}")
+    if st != 200:
+        return
+    det = res["detector"]
+    inp = det["inputs"][0]["detector_input"]
+    have = [r["id"] for r in inp.get("custom_rules", [])]
+    if set(want) <= set(have):
+        return
+    inp["custom_rules"] = [{"id": i} for i in dict.fromkeys(have + want)]
+    for k in ("last_update_time", "enabled_time"):
+        det.pop(k, None)
+    st, res = call("PUT", f"/_plugins/_security_analytics/detectors/{hits[0]['_id']}", det)
+    print(f"[content-init] ~ detector '{name}': {len(inp['custom_rules'])} rule ({st})")
+
 def custom_content():
     spec = load("mini-soc.json")
     title = spec["integration"]["metadata"]["title"]
 
     if find_in_space("wazuh-threatintel-integrations", "document.metadata.title", title, "custom"):
-        print(f"[content-init] = integration '{title}' đã ở space custom, bỏ qua")
+        print(f"[content-init] = integration '{title}' đã ở space custom")
+        sync_existing(spec, with_decoders=True)
         ensure_detector(spec)
+        sync_detector_rules(f"{title}-custom", [r["metadata"]["title"] for r in spec["rules"]])
         return
 
     integ = find_in_space("wazuh-threatintel-integrations", "document.metadata.title", title, "draft")
@@ -319,7 +400,9 @@ def extra_content(filename):
 
     if find_in_space("wazuh-threatintel-integrations", "document.metadata.title", title, "custom"):
         print(f"[content-init] = integration '{title}' đã ở space custom")
+        sync_existing(spec, with_decoders=False)
         ensure_user_detector(spec["detector_name"], dtype, spec["detector_index"], rule_titles)
+        sync_detector_rules(spec["detector_name"], rule_titles)
         return
 
     integ = find_in_space("wazuh-threatintel-integrations", "document.metadata.title", title, "draft")

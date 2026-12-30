@@ -98,6 +98,48 @@ for hp in wazuh.indexer:9200 wazuh.manager:55000; do
 done
 
 echo
+echo "== Phản ứng tự động có giới hạn (mini-soc-responder: bật enforce, TTL 45s, rồi trả về chế độ cũ)"
+LABP=$(grep -s '^SOC_LAB_NET_PREFIX=' .env | cut -d= -f2-); LABP=${LABP:-172.30.30}
+AGP=$(grep -s '^SOC_AGENT_NET_PREFIX=' .env | cut -d= -f2-); AGP=${AGP:-172.30.20}
+ATK_IP="$LABP.100"; MGR_IP="$AGP.10"
+RSTART=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+resp() { $COMPOSE exec -T debian13 bash -c "$1"; }
+restart_responder() {  # $1 = chế độ, còn lại: biến MINISOC_* thêm
+  local mode="$1"; shift
+  # -x: chỉ khớp đúng tiến trình daemon, không khớp chính lệnh bash -c này
+  resp "pkill -x -f 'python3 /usr/local/sbin/mini-soc-responder'; sleep 1; env MINISOC_MODE=$mode $* setsid nohup python3 /usr/local/sbin/mini-soc-responder >> /var/log/mini-soc/responder.log 2>&1 < /dev/null &"
+  sleep 2
+  resp "pgrep -x -f 'python3 /usr/local/sbin/mini-soc-responder' >/dev/null" || echo "WARN responder không khởi động lại được"
+}
+rcheck() { if eval "$2"; then printf '%-6s %6s   %s\n' "PASS" "-" "$1"; else printf '%-6s %6s   %s\n' "FAIL" "-" "$1"; fail=1; fi; }
+resp "python3 /usr/local/sbin/mini-soc-responder --revert-all >/dev/null 2>&1; rm -f /var/lib/mini-soc/response-state.json"
+restart_responder enforce MINISOC_BLOCK_TTL=45 MINISOC_LOCK_TTL=45 MINISOC_ISOLATE_TTL=45 MINISOC_ISOLATE_MIN_SIGNALS=9
+$COMPOSE exec -T debian13 fail2ban-client unban --all >/dev/null 2>&1 || true
+sleep 3
+$COMPOSE exec -T attacker bash /opt/attacks/06-reverse-shell.sh >> tests/last-attack.log 2>&1
+rcheck "reverse shell -> chặn IP attacker $ATK_IP" "resp 'iptables -S MINISOC-RESP' 2>/dev/null | grep -q -- '-s $ATK_IP/32'"
+rcheck "attacker không còn tới được web của debian13" "! $COMPOSE exec -T attacker curl -s -m 4 -o /dev/null http://debian13/"
+rcheck "reverse shell -> khoá phiên user victim (tài khoản hết hạn)" "resp 'chage -l victim' | grep -q 'Account expires.*1970'"
+resp "MINISOC_MODE=enforce python3 /usr/local/sbin/mini-soc-responder --test block_ip $MGR_IP" >/dev/null 2>&1
+rcheck "loại trừ: không chặn IP manager $MGR_IP" "resp 'tail -n 20 /var/log/mini-soc/response.json' | grep -q '\"target\": \"$MGR_IP\", \"result\": \"skipped\"'"
+echo "   ... chờ TTL 45s để responder tự hoàn tác"
+sleep 50
+rcheck "tự hoàn tác: attacker tới lại được web" "$COMPOSE exec -T attacker curl -s -m 4 -o /dev/null http://debian13/"
+rcheck "tự hoàn tác: tài khoản victim mở lại" "resp 'chage -l victim' | grep -q 'Account expires.*never'"
+resp "MINISOC_MODE=enforce python3 /usr/local/sbin/mini-soc-responder --test isolate debian13 --ttl 25" >/dev/null 2>&1
+rcheck "cô lập: attacker bị cắt khỏi debian13" "! $COMPOSE exec -T attacker curl -s -m 4 -o /dev/null http://debian13/"
+rcheck "cô lập: agent vẫn tới được manager (loại trừ)" "resp 'timeout 3 bash -c \"exec 3<>/dev/tcp/wazuh.manager/1514\"' 2>/dev/null"
+sleep 30
+rcheck "cô lập tự gỡ sau TTL" "$COMPOSE exec -T attacker curl -s -m 4 -o /dev/null http://debian13/"
+restart_responder "${LAB_RESPONSE_MODE:-observe}"
+echo "   ... chờ 120s để finding của responder vào indexer"
+sleep 120
+for pat in "Phản ứng tự động - đã chặn IP" "Phản ứng tự động - đã khoá phiên user" "Phản ứng tự động - đã cô lập máy" "Phản ứng tự động - đã hoàn tác"; do
+  n=$(q 'wazuh-findings-v5-*/_count' "{\"query\":{\"bool\":{\"filter\":[{\"range\":{\"@timestamp\":{\"gte\":\"$RSTART\"}}},{\"match_phrase\":{\"wazuh.rule.title\":\"$pat\"}}]}}}" | sed -n 's/.*"count":\([0-9]*\).*/\1/p')
+  if [ "${n:-0}" -gt 0 ]; then printf '%-6s %6s   %s\n' "PASS" "$n" "finding: $pat"; else printf '%-6s %6s   %s\n' "FAIL" "0" "finding: $pat"; fail=1; fi
+done
+
+echo
 echo "== Rào chắn chống lạm dụng"
 # 192.0.2.10 thuộc TEST-NET-1 (RFC 5737, không định tuyến được), nên dù rào chắn hỏng cũng không chạm máy thật.
 if $COMPOSE exec -T -e TARGET=192.0.2.10 attacker bash /opt/attacks/01-recon.sh >/dev/null 2>&1; then

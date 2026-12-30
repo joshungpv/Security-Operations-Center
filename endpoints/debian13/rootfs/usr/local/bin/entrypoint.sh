@@ -45,6 +45,11 @@ fail2ban-client -x start >/dev/null && log "fail2ban chạy"
 # 5b) Reverse shell watcher (quét /proc tìm reverse shell fileless)
 /usr/local/bin/revshell-watch.sh >> /var/log/revshell/watcher.log 2>&1 &
 
+# 5c) Phản ứng tự động có giới hạn (MINISOC_MODE: observe mặc định trong lab | enforce | off)
+mkdir -p /var/log/mini-soc && touch /var/log/mini-soc/response.json /var/log/mini-soc/decoy.json
+python3 /usr/local/sbin/mini-soc-responder >> /var/log/mini-soc/responder.log 2>&1 &
+log "mini-soc-responder chạy (chế độ ${MINISOC_MODE:-off})"
+
 # 6) Wazuh agent: chờ token đăng ký do service "enroll" tạo
 if [ ! -s /var/ossec/etc/client.keys ] && [ -z "${WAZUH_ENROLLMENT_TOKEN:-}" ]; then
   TOKEN_FILE="${WAZUH_TOKEN_FILE:-/enroll/token}"
