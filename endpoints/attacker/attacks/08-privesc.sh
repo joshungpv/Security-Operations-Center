@@ -1,7 +1,7 @@
 #!/bin/bash
 # Thử leo thang quyền: sudo sai mật khẩu (ghi auth.log), liệt kê SUID, thử ghi /etc/passwd.
 source "$(dirname "$0")/common.sh"
-PASS="${VICTIM_PASSWORD:-Summer2026!}"
+need_victim_password
 banner "Thử leo thang quyền -> $TARGET"
 sshpass -p "$PASS" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
   "victim@$TARGET" 'bash -s' <<'REMOTE'

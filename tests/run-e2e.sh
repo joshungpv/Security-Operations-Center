@@ -85,4 +85,19 @@ for hp in wazuh.indexer:9200 wazuh.manager:55000; do
   fi
 done
 
+echo
+echo "== Rào chắn chống lạm dụng"
+# 192.0.2.10 thuộc TEST-NET-1 (RFC 5737, không định tuyến được), nên dù rào chắn hỏng cũng không chạm máy thật.
+if $COMPOSE exec -T -e TARGET=192.0.2.10 attacker bash /opt/attacks/01-recon.sh >/dev/null 2>&1; then
+  printf '%-6s %6s   %s\n' "FAIL" "-" "kịch bản tấn công chạy được với mục tiêu ngoài mạng lab"; fail=1
+else
+  printf '%-6s %6s   %s\n' "PASS" "-" "kịch bản tấn công từ chối mục tiêu ngoài mạng lab"
+fi
+open_all=$(docker ps --filter name='^(debian13|wazuh.dashboard|wazuh.manager)$' --format '{{.Ports}}' | grep -c '0\.0\.0\.0:' || true)
+if [ "${open_all:-0}" -gt 0 ]; then
+  printf '%-6s %6s   %s\n' "WARN" "-" "có cổng lab nghe trên 0.0.0.0 (xem LAB/AGENT/API_BIND_ADDRESS trong .env)"
+else
+  printf '%-6s %6s   %s\n' "PASS" "-" "cổng lab không mở ra 0.0.0.0"
+fi
+
 exit $fail

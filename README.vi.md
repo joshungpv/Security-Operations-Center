@@ -13,6 +13,12 @@ Một lệnh để dựng, một lệnh để tấn công thử và kiểm tra W
 ./tests/run-e2e.sh                                   # tấn công giả lập + kiểm tra cảnh báo
 ```
 
+> [!WARNING]
+> **Chỉ dùng trong lab, không mở ra Internet.** Lab có máy nạn nhân cố ý yếu và các kịch bản tấn công giả lập.
+> Mặc định mọi cổng chỉ nghe trên `127.0.0.1`, mật khẩu (kể cả tài khoản `victim`) được sinh ngẫu nhiên, và kịch bản
+> tấn công từ chối chạy nếu mục tiêu nằm ngoài mạng lab `172.30.30.0/24`. Đừng đổi các mặc định này trên máy có IP công
+> khai, và chỉ tấn công máy của chính bạn.
+
 > **Giám sát server Ubuntu thật?** Dùng **chế độ production**: chỉ phần lõi Wazuh trên một máy quản lý riêng,
 > agent + Fail2Ban + YARA (+ auditd) cài lên bao nhiêu server cũng được (LAN hoặc VPS), mặc định chỉ quan sát rồi mới chặn.
 > Hướng dẫn tự triển khai từng bước: **[docs/production.vi.md](docs/production.vi.md)**.
@@ -139,7 +145,7 @@ Bản lab không dùng để giám sát hệ thống thật; để giám sát se
 - **Container dùng chung kernel với host**, nên kết quả giám sát mức kernel và hành vi của UFW/Fail2Ban khác máy thật.
 - **Wazuh 5.0** thay đổi nhiều so với 4.x: rule/decoder và script active response viết cho 4.x không dùng nguyên được; tutorial cũ cần đối chiếu tài liệu 5.x (xem mục 6.1).
 - **Một node, không HA, không sao lưu.** `docker compose down -v` xoá toàn bộ dữ liệu.
-- **Chưa hardening:** chứng chỉ tự ký, mật khẩu sinh tự động nằm trong `config/`, secret trong `.env`, tài khoản `victim` mật khẩu yếu cố ý. Không commit `.env`/`config/`, không mở cổng ra Internet.
+- **Chưa hardening:** chứng chỉ tự ký, mật khẩu sinh tự động nằm trong `config/`, secret trong `.env` (kể cả `VICTIM_PASSWORD` của tài khoản `victim`, sinh ngẫu nhiên). Máy nạn nhân cố ý có lỗ hổng (thư mục upload ghi được, SSH bằng mật khẩu). Không commit `.env`/`config/`, không mở cổng ra Internet: cổng lab mặc định chỉ nghe trên `127.0.0.1` (biến `LAB_BIND_ADDRESS`, `AGENT_BIND_ADDRESS`, `API_BIND_ADDRESS`).
 - **Dịch vụ ngoài:** VirusTotal Public API giới hạn 500 request/ngày, 4 request/phút và cấm dùng thương mại. LLM enrich gửi nội dung cảnh báo ra nhà cung cấp LLM, nên không dùng với log thật chứa dữ liệu nhạy cảm (có thể dùng LLM chạy cục bộ như Ollama).
 
 **Sử dụng hợp pháp:** chỉ chạy công cụ tấn công giả lập vào máy và mạng của chính bạn hoặc được cho phép bằng văn bản. Dùng file thử EICAR thay cho mã độc thật.
@@ -195,7 +201,7 @@ Yêu cầu: Linux (hoặc WSL2), Docker Engine ≥ 24 và Docker Compose v2, `su
 git clone https://github.com/joshungpv/Security-Operations-Center.git
 cd Security-Operations-Center
 
-# 1) Chuẩn bị: tạo .env, chứng chỉ TLS và mật khẩu ngẫu nhiên trong config/
+# 1) Chuẩn bị: tạo .env (kèm mật khẩu ngẫu nhiên cho tài khoản victim), chứng chỉ TLS và mật khẩu trong config/
 #    (nếu có Windows agent, đặt WAZUH_MANAGER_PUBLIC_ADDRESS trong .env = IP máy này TRƯỚC khi chạy)
 ./scripts/setup.sh
 
@@ -209,7 +215,9 @@ docker compose ps
 Sau khi `debian13` healthy, chờ thêm khoảng 1–2 phút để manager nạp rule tuỳ chỉnh (YARA, Fail2Ban) từ indexer
 (log manager có dòng `Successfully synchronized space 'custom'`). `tests/run-e2e.sh` tự chờ bước này.
 
-Mở **https://localhost** (hoặc `https://<IP máy>`), chấp nhận chứng chỉ tự ký, đăng nhập:
+Mở **https://localhost** trên chính máy chạy Docker, chấp nhận chứng chỉ tự ký, đăng nhập. Cổng chỉ nghe trên
+`127.0.0.1`; muốn mở từ máy khác trong LAN thì đặt `LAB_BIND_ADDRESS=<IP LAN của host>` trong `.env` (đừng dùng
+`0.0.0.0` trên máy có IP công khai), hoặc dùng SSH tunnel `ssh -L 8443:127.0.0.1:443 <host>`.
 
 - User: `admin`
 - Mật khẩu: `grep '^WAZUH_INDEXER_ADMIN_PASSWORD=' config/credentials/indexer.env | cut -d= -f2-`
@@ -254,6 +262,10 @@ Chạy từng bước hoặc tất cả:
 docker compose exec attacker bash /opt/attacks/01-recon.sh
 docker compose exec attacker bash /opt/attacks/run-all.sh
 ```
+
+Kịch bản chỉ chạy được trong lab: `common.sh` từ chối mọi mục tiêu (`TARGET`) không phân giải ra IP thuộc
+`SOC_LAB_NET_PREFIX` (mặc định `172.30.30.0/24`), và các bước SSH lấy mật khẩu `victim` từ `VICTIM_PASSWORD` trong `.env`.
+`benchmark/bench.py` kiểm tra tương tự trước khi chạy.
 
 Hoặc dùng script kiểm thử tự động (chạy toàn bộ kịch bản, chờ detector, đếm finding):
 
@@ -415,8 +427,8 @@ docker compose exec wazuh.indexer curl -sk -u "admin:$PASS" -H 'Content-Type: ap
 
 - Image build từ `debian:13`; Wazuh agent 5.0.0 được **copy từ image chính thức `wazuh/wazuh-agent:5.0.0`**
   nên không cần repo apt của Wazuh lúc build.
-- Dịch vụ: Apache (`/var/www/html`, thư mục upload `uploads/` cố ý để ghi được), OpenSSH (tài khoản `victim` mật khẩu yếu
-  để mô phỏng), rsyslog, UFW (deny incoming, chỉ mở 22/80), Fail2Ban, YARA watcher.
+- Dịch vụ: Apache (`/var/www/html`, thư mục upload `uploads/` cố ý để ghi được), OpenSSH (tài khoản `victim` đăng nhập
+  bằng mật khẩu để mô phỏng; mật khẩu lấy từ `VICTIM_PASSWORD`, không cố định trong image), rsyslog, UFW (deny incoming, chỉ mở 22/80), Fail2Ban, YARA watcher.
 - Agent thu thập: `auth.log`, log Apache, `fail2ban.log` + `fail2ban/fail2ban.json`, `suricata/eve.json`, `yara/yara.json`,
   FIM thời gian thực trên `/var/www/html`, toàn bộ `/etc` (cron, systemd, sudoers, tài khoản, tường lửa), `/var/spool/cron`,
   `/home`, `/root` (bắt cài cắm qua SSH `authorized_keys`) và `/tmp`, `/var/tmp`, `/dev/shm` (payload bị thả; bỏ qua file tạm
@@ -558,7 +570,9 @@ với máy chạy Docker.
 
 1. Trước khi chạy `setup.sh`, đặt `WAZUH_MANAGER_PUBLIC_ADDRESS=<IP máy chạy Docker>` trong `.env` để IP này nằm trong
    chứng chỉ của manager (đã chạy rồi thì xoá `config/` và chạy lại `setup.sh` + `docker compose up -d --force-recreate`).
-2. Mở cổng 1517 và 55000 trên firewall của host cho VM Windows.
+2. Cho VM thấy cổng của manager: đặt `AGENT_BIND_ADDRESS` và `API_BIND_ADDRESS` (và `LAB_BIND_ADDRESS` nếu chạy
+   `simulate-attacks.ps1`) trong `.env` bằng IP của host trong mạng của VM, vd `192.168.122.1` với mạng mặc định của
+   KVM/libvirt, rồi `docker compose up -d`. Mở cổng 1517 và 55000 trên firewall của host cho VM Windows.
 3. Tạo token: `./scripts/mint-token.sh <IP máy chạy Docker>`
 4. Trên Windows (PowerShell Administrator), copy thư mục `endpoints/windows11/` sang rồi chạy:
 
@@ -588,6 +602,8 @@ Xem đầy đủ trong `.env.example`. Hay dùng:
 | `SURICATA_IFACE` | *(mọi card)* | Ép Suricata nghe một card thay vì tất cả |
 | `WAZUH_MANAGER_PUBLIC_ADDRESS` | tự phát hiện | IP/DNS mà agent ngoài Docker dùng để gọi manager |
 | `DASHBOARD_PORT` / `TARGET_HTTP_PORT` / `TARGET_SSH_PORT` | `443` / `8080` / `2222` | Cổng publish |
+| `LAB_BIND_ADDRESS` / `AGENT_BIND_ADDRESS` / `API_BIND_ADDRESS` | `127.0.0.1` | Địa chỉ nghe của cổng dashboard + debian13 / agent 1514-1517 / API 55000. Không đặt `0.0.0.0` trên máy có IP công khai |
+| `VICTIM_PASSWORD` | *(setup.sh sinh ngẫu nhiên)* | Mật khẩu SSH của tài khoản `victim` trên debian13, dùng cho kịch bản tấn công |
 | `TARGET_BASE_IMAGE` | `debian:13` | Ảnh nền máy nạn nhân |
 | `ENABLE_UFW`, `YARA_QUARANTINE` | `true` | Bật UFW / cách ly file YARA |
 | `SURICATA_UPDATE` | `no` | Tải bộ rule ET Open lúc khởi động |

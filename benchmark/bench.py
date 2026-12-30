@@ -42,7 +42,25 @@ INDEXER = os.environ.get("BENCH_INDEXER", "wazuh.indexer")
 FINDINGS = os.environ.get("BENCH_FINDINGS_INDEX", "wazuh-findings-v5-*")
 EVENTS = os.environ.get("BENCH_EVENTS_INDEX", "wazuh-events-v5-*")
 COMPOSE = shlex.split(os.environ.get("COMPOSE", "docker compose"))
-VICTIM_PASSWORD = os.environ.get("VICTIM_PASSWORD", "Summer2026!")
+
+
+def dotenv(key, default=""):
+    """Đọc biến từ môi trường, nếu không có thì từ .env ở gốc repo (do scripts/setup.sh tạo)."""
+    if os.environ.get(key):
+        return os.environ[key]
+    try:
+        for line in (REPO / ".env").read_text(encoding="utf-8").splitlines():
+            if line.startswith(key + "="):
+                return line.split("=", 1)[1].strip() or default
+    except OSError:
+        pass
+    return default
+
+
+# Mật khẩu tài khoản victim của lab: scripts/setup.sh sinh ngẫu nhiên vào .env
+VICTIM_PASSWORD = dotenv("VICTIM_PASSWORD")
+# Dải mạng lab: benchmark từ chối chạy nếu máy nạn nhân/attacker không nằm trong dải này
+LAB_NET_PREFIX = dotenv("SOC_LAB_NET_PREFIX", "172.30.30")
 EICAR = r"X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"
 
 
@@ -528,6 +546,12 @@ def main():
     startup = fresh_start() if a.fresh else None
     wait_ready()
     net, attacker_ip, victim_ip = shared_network()
+    for who, ip in (("máy nạn nhân", victim_ip), ("attacker", attacker_ip)):
+        if not ip.startswith(LAB_NET_PREFIX + "."):
+            raise SystemExit(f"Từ chối: {who} ({ip}) không thuộc mạng lab {LAB_NET_PREFIX}.0/24. "
+                             "Benchmark chỉ chạy với các container của lab mini-SOC.")
+    if not VICTIM_PASSWORD:
+        raise SystemExit("Thiếu VICTIM_PASSWORD (chạy ./scripts/setup.sh rồi docker compose up -d lại)")
     env = {"TARGET": VICTIM, "ATTACKER_IP": attacker_ip, "VICTIM_PASSWORD": VICTIM_PASSWORD, "LAB_NETWORK": net}
     prepare(env)
 

@@ -21,6 +21,16 @@ if [ "${ENABLE_UFW:-true}" = "true" ]; then
     && log "UFW bật: deny incoming, allow 22/80" || log "Không bật được UFW (thiếu NET_ADMIN?)"
 fi
 
+# 2b) Mật khẩu tài khoản victim: lấy từ VICTIM_PASSWORD (do scripts/setup.sh sinh ngẫu nhiên).
+#     Trống thì đặt một mật khẩu ngẫu nhiên không ai biết (kịch bản SSH của attacker sẽ không đăng nhập được).
+if [ -n "${VICTIM_PASSWORD:-}" ]; then
+  printf 'victim:%s\n' "$VICTIM_PASSWORD" | chpasswd && log "Đặt mật khẩu victim từ VICTIM_PASSWORD"
+else
+  printf 'victim:%s\n' "$(head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | cut -c1-24)" | chpasswd
+  log "VICTIM_PASSWORD trống: victim có mật khẩu ngẫu nhiên không ai biết. Chạy ./scripts/setup.sh rồi tạo lại container."
+fi
+unset VICTIM_PASSWORD
+
 # 3) SSH + Apache
 /usr/sbin/sshd && log "sshd chạy"
 apachectl start && log "apache chạy"
