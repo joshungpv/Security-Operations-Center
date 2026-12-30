@@ -15,7 +15,26 @@ if [ ! -f .env ]; then
   cp .env.example .env
   info "Đã tạo .env từ .env.example (sửa lại nếu cần: IP host, API key tích hợp...)"
 fi
+
+# 1b) Mật khẩu tài khoản "victim" của máy nạn nhân: sinh ngẫu nhiên nếu chưa có
+#     (repo công khai, nên không dùng một mật khẩu cố định ai cũng biết).
+if ! grep -qE '^VICTIM_PASSWORD=.+' .env; then
+  VPW=$(head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | cut -c1-20)
+  if grep -q '^VICTIM_PASSWORD=' .env; then
+    awk -v pw="$VPW" '/^VICTIM_PASSWORD=/{print "VICTIM_PASSWORD=" pw; next} {print}' .env > .env.tmp && mv .env.tmp .env
+  else
+    printf '\n# Mật khẩu SSH của tài khoản "victim" trên debian13 (sinh bởi setup.sh)\nVICTIM_PASSWORD=%s\n' "$VPW" >> .env
+  fi
+  info "Đã sinh mật khẩu ngẫu nhiên cho tài khoản victim (VICTIM_PASSWORD trong .env)"
+fi
 set -a; . ./.env; set +a
+
+# Nhắc nhở về các cổng publish ra host
+for v in LAB_BIND_ADDRESS AGENT_BIND_ADDRESS API_BIND_ADDRESS; do
+  if [ "${!v:-127.0.0.1}" = "0.0.0.0" ]; then
+    warn "$v=0.0.0.0: cổng lab mở cho MỌI địa chỉ. Lab có máy nạn nhân cố ý yếu, đừng làm vậy trên máy có IP công khai."
+  fi
+done
 
 SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO="sudo"
 

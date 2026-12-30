@@ -66,9 +66,11 @@ services:
       memlock: { soft: -1, hard: -1 }
       nofile: { soft: 655360, hard: 655360 }
     ports:
-      - "1514:1514"     # agent legacy (4.x) TCP
-      - "1517:1517"     # agent 5.x: kết nối + đăng ký bằng token (HTTPS)
-      - "55000:55000"   # Wazuh Server API
+      # Mặc định chỉ nghe trên 127.0.0.1 (an toàn khi máy có IP công khai).
+      # Có agent Windows/VM: đặt AGENT_BIND_ADDRESS / API_BIND_ADDRESS = IP host mà VM thấy (xem README mục 8).
+      - "${AGENT_BIND_ADDRESS:-127.0.0.1}:1514:1514"     # agent legacy (4.x) TCP
+      - "${AGENT_BIND_ADDRESS:-127.0.0.1}:1517:1517"     # agent 5.x: kết nối + đăng ký bằng token (HTTPS)
+      - "${API_BIND_ADDRESS:-127.0.0.1}:55000:55000"     # Wazuh Server API
     secrets:
       - source: manager_credentials
         target: wazuh-credentials
@@ -111,7 +113,7 @@ services:
       retries: 5
       start_period: 60s
     ports:
-      - "${DASHBOARD_PORT:-443}:443"
+      - "${LAB_BIND_ADDRESS:-127.0.0.1}:${DASHBOARD_PORT:-443}:443"
     secrets:
       - source: dashboard_credentials
         target: wazuh-credentials
@@ -191,9 +193,12 @@ services:
       - ENABLE_UFW=${ENABLE_UFW:-true}
       - YARA_QUARANTINE=${YARA_QUARANTINE:-true}
       - TZ=${TZ:-Asia/Ho_Chi_Minh}
+      # Mật khẩu tài khoản "victim" (yếu cố ý về vai trò, nhưng sinh ngẫu nhiên bởi scripts/setup.sh)
+      - VICTIM_PASSWORD=${VICTIM_PASSWORD:-}
+    # Máy nạn nhân cố ý yếu: KHÔNG mở ra Internet. Mặc định chỉ nghe trên 127.0.0.1.
     ports:
-      - "${TARGET_HTTP_PORT:-8080}:80"
-      - "${TARGET_SSH_PORT:-2222}:22"
+      - "${LAB_BIND_ADDRESS:-127.0.0.1}:${TARGET_HTTP_PORT:-8080}:80"
+      - "${LAB_BIND_ADDRESS:-127.0.0.1}:${TARGET_SSH_PORT:-2222}:22"
     volumes:
       - enroll-token:/enroll:ro
       - debian13-ossec-etc:/var/ossec/etc
@@ -260,6 +265,9 @@ services:
     cap_add: [NET_ADMIN, NET_RAW]
     environment:
       - TARGET=debian13
+      - VICTIM_PASSWORD=${VICTIM_PASSWORD:-}
+      # Kịch bản tấn công từ chối chạy nếu mục tiêu không nằm trong dải mạng lab này
+      - LAB_NET_PREFIX=${SOC_LAB_NET_PREFIX:-172.30.30}
     # Attacker chỉ ở mạng lab -> chạm được debian13, KHÔNG chạm tới lõi Wazuh.
     networks:
       lab-net: { ipv4_address: "${SOC_LAB_NET_PREFIX:-172.30.30}.100" }

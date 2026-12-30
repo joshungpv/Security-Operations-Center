@@ -13,6 +13,12 @@ One command to build it, one command to attack it and check that Wazuh detected 
 ./tests/run-e2e.sh                                   # simulated attacks + alert checks
 ```
 
+> [!WARNING]
+> **Lab use only, never expose it to the Internet.** The lab ships a deliberately vulnerable victim and simulated
+> attack scripts. By default every port listens on `127.0.0.1` only, all passwords (including the `victim` account) are
+> randomly generated, and the attack scripts refuse any target outside the lab network `172.30.30.0/24`. Don't change
+> these defaults on a machine with a public IP, and only attack machines you own.
+
 > **Monitoring real Ubuntu servers?** Use **production mode**: just the Wazuh core on a dedicated manager host,
 > with agent + Fail2Ban + YARA (+ auditd) on any number of servers (LAN or VPS), observing first and blocking later.
 > Step-by-step self-deployment guide: **[docs/production.md](docs/production.md)**.
@@ -147,8 +153,10 @@ A small Blue Team lab for **learning, writing and testing detection rules, tryin
 - **Wazuh 5.0** changes a lot compared with 4.x: rules/decoders and active response scripts written for 4.x don't work
   as-is; check older tutorials against the 5.x docs (see section 6.1).
 - **Single node, no HA, no backups.** `docker compose down -v` deletes all data.
-- **Not hardened:** self-signed certificates, generated passwords in `config/`, secrets in `.env`, a deliberately weak
-  `victim` account. Don't commit `.env`/`config/`, and don't expose ports to the Internet.
+- **Not hardened:** self-signed certificates, generated passwords in `config/`, secrets in `.env` (including the randomly
+  generated `VICTIM_PASSWORD` of the `victim` account). The victim is vulnerable on purpose (writable upload folder, SSH
+  password login). Don't commit `.env`/`config/`, and don't expose ports to the Internet: lab ports listen on `127.0.0.1`
+  by default (`LAB_BIND_ADDRESS`, `AGENT_BIND_ADDRESS`, `API_BIND_ADDRESS`).
 - **External services:** the VirusTotal Public API allows 500 requests/day, 4 requests/minute and forbids commercial use.
   LLM enrichment sends alert content to the LLM provider, so don't use it with real logs that hold sensitive data
   (a local LLM such as Ollama works too).
@@ -207,7 +215,7 @@ Requirements: Linux (or WSL2), Docker Engine ≥ 24 and Docker Compose v2, `sudo
 git clone https://github.com/joshungpv/Security-Operations-Center.git
 cd Security-Operations-Center
 
-# 1) Prepare: create .env, TLS certificates and random passwords in config/
+# 1) Prepare: create .env (with a random password for the victim account), TLS certificates and passwords in config/
 #    (with a Windows agent, set WAZUH_MANAGER_PUBLIC_ADDRESS in .env to this machine's IP BEFORE running it)
 ./scripts/setup.sh
 
@@ -221,7 +229,9 @@ docker compose ps
 After `debian13` is healthy, wait another 1–2 minutes for the manager to load the custom rules (YARA, Fail2Ban) from
 the indexer (the manager log shows `Successfully synchronized space 'custom'`). `tests/run-e2e.sh` waits for this by itself.
 
-Open **https://localhost** (or `https://<machine IP>`), accept the self-signed certificate and log in:
+Open **https://localhost** on the Docker host itself, accept the self-signed certificate and log in. Ports listen on
+`127.0.0.1` only; to reach the dashboard from another LAN machine set `LAB_BIND_ADDRESS=<host LAN IP>` in `.env` (never
+`0.0.0.0` on a machine with a public IP), or use an SSH tunnel `ssh -L 8443:127.0.0.1:443 <host>`.
 
 - User: `admin`
 - Password: `grep '^WAZUH_INDEXER_ADMIN_PASSWORD=' config/credentials/indexer.env | cut -d= -f2-`
@@ -266,6 +276,10 @@ Run one step or all of them:
 docker compose exec attacker bash /opt/attacks/01-recon.sh
 docker compose exec attacker bash /opt/attacks/run-all.sh
 ```
+
+The scripts only run inside the lab: `common.sh` refuses any `TARGET` that does not resolve to an IP in
+`SOC_LAB_NET_PREFIX` (default `172.30.30.0/24`), and the SSH steps read the `victim` password from `VICTIM_PASSWORD` in
+`.env`. `benchmark/bench.py` runs the same check before it starts.
 
 Or use the automated test (runs every scenario, waits for the detectors, counts findings):
 
@@ -431,7 +445,7 @@ docker compose exec wazuh.indexer curl -sk -u "admin:$PASS" -H 'Content-Type: ap
 - Built from `debian:13`; the Wazuh 5.0.0 agent is **copied from the official `wazuh/wazuh-agent:5.0.0` image**, so the
   build doesn't need Wazuh's apt repository.
 - Services: Apache (`/var/www/html`, with an `uploads/` folder that is writable on purpose), OpenSSH (a `victim` account
-  with a weak password for the simulation), rsyslog, UFW (deny incoming, only 22/80 open), Fail2Ban, the YARA watcher.
+  with password login for the simulation; the password comes from `VICTIM_PASSWORD`, never baked into the image), rsyslog, UFW (deny incoming, only 22/80 open), Fail2Ban, the YARA watcher.
 - The agent collects `auth.log`, Apache logs, `fail2ban.log` + `fail2ban/fail2ban.json`, `suricata/eve.json`,
   `yara/yara.json`, real-time FIM on `/var/www/html`, the whole of `/etc` (cron, systemd, sudoers, accounts, firewall),
   `/var/spool/cron`, `/home`, `/root` (catches SSH `authorized_keys` persistence) and `/tmp`, `/var/tmp`, `/dev/shm`
@@ -580,7 +594,9 @@ network as the Docker host.
 1. Before running `setup.sh`, set `WAZUH_MANAGER_PUBLIC_ADDRESS=<Docker host IP>` in `.env` so this IP is in the
    manager's certificate (if you already ran it, delete `config/`, run `setup.sh` again and
    `docker compose up -d --force-recreate`).
-2. Open ports 1517 and 55000 on the host firewall for the Windows VM.
+2. Let the VM reach the manager: set `AGENT_BIND_ADDRESS` and `API_BIND_ADDRESS` (and `LAB_BIND_ADDRESS` if you run
+   `simulate-attacks.ps1`) in `.env` to the host IP on the VM's network, e.g. `192.168.122.1` on the default KVM/libvirt
+   network, then `docker compose up -d`. Open ports 1517 and 55000 on the host firewall for the Windows VM.
 3. Create a token: `./scripts/mint-token.sh <Docker host IP>`
 4. On Windows (PowerShell as Administrator), copy the `endpoints/windows11/` folder over and run:
 
@@ -610,6 +626,8 @@ See `.env.example` for the full list (comments in Vietnamese). The common ones:
 | `SURICATA_IFACE` | *(all NICs)* | Pin Suricata to one interface instead of sniffing all |
 | `WAZUH_MANAGER_PUBLIC_ADDRESS` | auto-detected | IP/DNS that agents outside Docker use to reach the manager |
 | `DASHBOARD_PORT` / `TARGET_HTTP_PORT` / `TARGET_SSH_PORT` | `443` / `8080` / `2222` | Published ports |
+| `LAB_BIND_ADDRESS` / `AGENT_BIND_ADDRESS` / `API_BIND_ADDRESS` | `127.0.0.1` | Listen address for dashboard + debian13 / agent 1514-1517 / API 55000. Never `0.0.0.0` on a machine with a public IP |
+| `VICTIM_PASSWORD` | *(random, from setup.sh)* | SSH password of the `victim` account on debian13, used by the attack scripts |
 | `TARGET_BASE_IMAGE` | `debian:13` | Base image of the target |
 | `ENABLE_UFW`, `YARA_QUARANTINE` | `true` | Turn on UFW / quarantine YARA matches |
 | `SURICATA_UPDATE` | `no` | Download the ET Open ruleset at startup |
