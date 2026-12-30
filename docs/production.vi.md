@@ -83,6 +83,44 @@ chung với dịch vụ khác cần bảo vệ.
 
 Đĩa phụ thuộc chủ yếu vào lượng log và số ngày bạn giữ dữ liệu; hãy theo dõi tuần đầu rồi điều chỉnh.
 
+### Chế độ nhẹ cho MỘT VPS (2-4 GB RAM)
+
+Phần tốn RAM nhất là **indexer (OpenSearch)** và **dashboard**. Nếu bạn chỉ có một VPS nhỏ, chạy chế độ nhẹ:
+heap indexer 512m và **không chạy dashboard** (xem cảnh báo bằng dòng lệnh và/hoặc Telegram/email).
+
+```bash
+./scripts/prod/setup-manager.sh --lite --address soc.example.com     # heap 512m, không dashboard
+./scripts/prod/lite-up.sh                                            # indexer + manager + nạp nội dung
+./scripts/prod/lite-up.sh --enrich                                   # thêm: đẩy cảnh báo critical qua Telegram/email
+./scripts/prod/soc-query.sh --level high --since 24h                 # xem cảnh báo (thay cho dashboard)
+./scripts/prod/soc-query.sh --top                                    # báo gì nhiều nhất
+./scripts/prod/soc-query.sh --agents                                 # agent đã kết nối
+```
+
+**RAM đo được** (Wazuh 5.0.0, một máy quản lý, đã nạp đủ nội dung mini-SOC, không có agent tải nặng):
+
+| Cấu hình | RSS indexer | + manager | + dashboard | Tổng |
+|---|---|---|---|---|
+| Đầy đủ (heap 2g, có dashboard) | ~3,3 GB | ~0,8 GB | ~0,3-1 GB | ~4,5 GB |
+| **Nhẹ (heap 512m, không dashboard)** | **~1,1 GB** | ~0,7 GB | 0 | **~1,9 GB** |
+
+Vậy chế độ nhẹ chạy được trên VPS ~2 GB (nên có ít swap cho lúc khởi động), thoải mái ở 3-4 GB. Phần lớn RSS
+của indexer là bộ nhớ ánh xạ file (mmap), kernel thu hồi được khi thiếu RAM, nên nhu cầu thực còn thấp hơn số trên.
+
+**Chế độ nhẹ bỏ bớt gì, và MẤT phát hiện nào:**
+
+- **Bỏ dashboard (giao diện web).** Đây là thứ duy nhất bị bỏ. **Không mất phát hiện nào**: agent và luật trên
+  manager vẫn chạy y hệt bản đầy đủ; bạn chỉ mất màn hình điều tra trực quan. Thay bằng `soc-query.sh` (dòng lệnh)
+  và cảnh báo critical qua Telegram/email (`--enrich`, README mục 7). Cần xem dashboard một lúc? Bật tạm:
+  `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d wazuh.dashboard` rồi tắt lại khi xong.
+- **Heap indexer 512m**: đủ cho một VPS giám sát vài server (lượng ghi index thấp). Nếu agent nhiều hoặc log dày,
+  truy vấn nặng sẽ chậm; khi đó tăng `INDEXER_HEAP_SIZE` trong `.env.prod` (và RAM máy) rồi `lite-up.sh` lại.
+- Suricata (IDS mạng) và Shuffle **vốn đã không có** trong bản production (chỉ có trong lab), nên chế độ nhẹ không
+  mất gì so với production thường. Suricata cần thêm CPU/RAM và chưa khuyến nghị cho một VPS nhỏ.
+
+Giữ dữ liệu gọn trên VPS nhỏ: xem phần lưu trữ/ISM trong README để tự xoá index cũ.
+
+
 **Mạng – chọn địa chỉ mà server dùng để gọi máy quản lý:**
 
 - **Server trong LAN**: dùng IP LAN của máy quản lý (VD `10.0.0.5`).

@@ -132,7 +132,7 @@ Bản lab không dùng để giám sát hệ thống thật; để giám sát se
 
 **Trước khi chạy**
 - **Phần cứng:** riêng Wazuh single-node cần tối thiểu 4 CPU, 8 GB RAM, 50 GB đĩa; Shuffle cần thêm ≥ 4 GB RAM. Nên có ≥ 16 GB RAM, ≥ 100 GB SSD.
-  Khi kiểm thử lab này (indexer heap 2 GB, chưa bật Shuffle), toàn bộ container dùng khoảng **4,5 GB RAM** (indexer ~3,2 GB, manager ~0,8 GB, dashboard ~0,3 GB); image chiếm khoảng **7,5 GB** đĩa, Shuffle thêm ~3,2 GB. Heap indexer dưới 2 GB làm Wazuh 5 lỗi khi tải bộ IOC.
+  Khi kiểm thử lab này (indexer heap 2 GB, chưa bật Shuffle), toàn bộ container dùng khoảng **4,5 GB RAM** (indexer ~3,2 GB, manager ~0,8 GB, dashboard ~0,3 GB); image chiếm khoảng **7,5 GB** đĩa, Shuffle thêm ~3,2 GB. Heap indexer dưới 2 GB làm Wazuh 5 lỗi khi tải bộ IOC (khi bật integration IOC). **Chỉ có một VPS 2-4 GB?** Dùng [chế độ nhẹ](docs/production.vi.md#chế-độ-nhẹ-cho-một-vps-2-4-gb-ram): heap 512m, không dashboard, tổng ~1,9 GB (không mất phát hiện nào, chỉ mất giao diện web).
 - **Kernel:** đặt `vm.max_map_count` ≥ 262144 trên host, nếu không Wazuh indexer sẽ không chạy đúng (`scripts/setup.sh` tự làm việc này):
   ```bash
   sudo sysctl -w vm.max_map_count=262144

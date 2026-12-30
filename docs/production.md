@@ -83,6 +83,45 @@ services you are protecting.
 
 Disk mostly depends on log volume and how many days you keep; watch the first week and adjust.
 
+### Lite mode for ONE VPS (2-4 GB RAM)
+
+The RAM hogs are the **indexer (OpenSearch)** and the **dashboard**. On a single small VPS, run lite mode: a 512m
+indexer heap and **no dashboard** (view alerts from the command line and/or Telegram/email).
+
+```bash
+./scripts/prod/setup-manager.sh --lite --address soc.example.com     # heap 512m, no dashboard
+./scripts/prod/lite-up.sh                                            # indexer + manager + content load
+./scripts/prod/lite-up.sh --enrich                                   # also: push critical alerts to Telegram/email
+./scripts/prod/soc-query.sh --level high --since 24h                 # view alerts (instead of the dashboard)
+./scripts/prod/soc-query.sh --top                                    # what fires most
+./scripts/prod/soc-query.sh --agents                                 # connected agents
+```
+
+**Measured RAM** (Wazuh 5.0.0, one manager host, full mini-SOC content loaded, no heavy agent load):
+
+| Config | indexer RSS | + manager | + dashboard | Total |
+|---|---|---|---|---|
+| Full (heap 2g, with dashboard) | ~3.3 GB | ~0.8 GB | ~0.3-1 GB | ~4.5 GB |
+| **Lite (heap 512m, no dashboard)** | **~1.1 GB** | ~0.7 GB | 0 | **~1.9 GB** |
+
+So lite mode runs on a ~2 GB VPS (keep a little swap for startup) and is comfortable at 3-4 GB. Most of the indexer
+RSS is memory-mapped files the kernel reclaims under pressure, so the real need is lower than the figure.
+
+**What lite mode drops, and which detections are LOST:**
+
+- **Drops the dashboard (web UI).** That is the only thing dropped. **No detection is lost**: the agents and the
+  manager rules run exactly as in the full build; you only lose the visual investigation screen. Replace it with
+  `soc-query.sh` (CLI) and critical alerts over Telegram/email (`--enrich`, README section 7). Need the dashboard
+  briefly? Start it on demand: `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d wazuh.dashboard`,
+  then stop it again.
+- **512m indexer heap**: enough for one VPS watching a few servers (low index write rate). With many agents or heavy
+  logs, big queries get slow; then raise `INDEXER_HEAP_SIZE` in `.env.prod` (and the host RAM) and re-run `lite-up.sh`.
+- Suricata (network IDS) and Shuffle **were never in the production build** (lab only), so lite loses nothing versus
+  normal production. Suricata needs extra CPU/RAM and is not recommended on a small single VPS.
+
+Keep data small on a tiny VPS: see the storage/ISM notes in the README to auto-delete old indices.
+
+
 **Network – pick the address each server uses to reach the manager:**
 
 - **LAN servers**: the manager's LAN IP (e.g. `10.0.0.5`).
