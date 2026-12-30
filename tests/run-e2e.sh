@@ -19,6 +19,10 @@ for i in $(seq 1 60); do
   sleep 10
 done
 
+echo "== Build lại image attacker để lấy kịch bản tấn công mới nhất (tránh chạy image cũ)"
+$COMPOSE up -d --build attacker >/dev/null 2>&1 || { echo "   (up --build lỗi, thử build rồi up)"; $COMPOSE build attacker && $COMPOSE up -d attacker; }
+sleep 3
+
 START=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 echo "== Bỏ chặn IP cũ của attacker (nếu có)"
 $COMPOSE exec -T debian13 fail2ban-client unban --all >/dev/null 2>&1 || true
