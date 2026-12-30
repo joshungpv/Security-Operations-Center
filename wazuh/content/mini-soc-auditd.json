@@ -1,0 +1,1145 @@
+{
+  "integration": {
+    "metadata": {
+      "title": "auditd",
+      "author": "mini-soc",
+      "description": "Luật tuỳ chỉnh mini-SOC cho sự kiện auditd trên server Ubuntu thật (bản production, install-agent.sh --auditd): reverse shell không file, chạy từ thư mục tạm, sửa file tài khoản, ld.so.preload, module kernel, và các mẫu dòng lệnh nguy hiểm.",
+      "documentation": "docs/production.md",
+      "references": [
+        "https://attack.mitre.org/"
+      ]
+    },
+    "category": "system-activity",
+    "enabled": true
+  },
+  "detector_name": "mini-soc-auditd",
+  "detector_type": "auditd",
+  "detector_index": "wazuh-events-v5-system-activity",
+  "rules": [
+    {
+      "metadata": {
+        "title": "auditd - shell hoặc netcat tự mở kết nối mạng (reverse shell)",
+        "author": "mini-soc",
+        "description": "Shell/netcat gọi connect() tới một địa chỉ IP: dấu hiệu reverse shell không cần file (bash -i >& /dev/tcp/..., nc -e). Luật audit key=shell_net do install-agent.sh --auditd tạo.",
+        "references": [
+          "https://attack.mitre.org/techniques/T1059/004/"
+        ]
+      },
+      "sigma_id": "a1c0ffee-a0d1-4d2b-9a77-55e5f1ab0001",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "auditd",
+        "service": "auditd"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "wazuh.integration.name": "auditd",
+          "rule.name": "shell_net",
+          "process.executable|endswith": [
+            "/bash",
+            "/sh",
+            "/dash",
+            "/zsh",
+            "/ksh",
+            "/busybox",
+            "/nc",
+            "/ncat",
+            "/netcat",
+            "/nc.openbsd",
+            "/nc.traditional",
+            "/socat"
+          ]
+        }
+      },
+      "tags": [
+        "attack.execution",
+        "attack.t1059.004"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0002"
+          ],
+          "name": [
+            "Execution"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1059"
+          ],
+          "name": [
+            "Command and Scripting Interpreter"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "auditd - trình thông dịch kết nối ra ngoài máy",
+        "author": "mini-soc",
+        "description": "python/perl/php/ruby gọi connect() tới địa chỉ không phải localhost: có thể là reverse shell viết bằng ngôn ngữ kịch bản. Script hợp lệ gọi API cũng khớp, nên mức medium.",
+        "references": [
+          "https://attack.mitre.org/techniques/T1059/006/"
+        ]
+      },
+      "sigma_id": "a1c0ffee-a0d1-4d2b-9a77-55e5f1ab0002",
+      "enabled": true,
+      "status": "experimental",
+      "level": "medium",
+      "logsource": {
+        "product": "auditd",
+        "service": "auditd"
+      },
+      "detection": {
+        "condition": "selection and not filter",
+        "selection": {
+          "wazuh.integration.name": "auditd",
+          "rule.name": "shell_net",
+          "process.executable|contains": [
+            "python",
+            "perl",
+            "php",
+            "ruby"
+          ]
+        },
+        "filter": {
+          "destination.ip": [
+            "127.0.0.1",
+            "::1"
+          ]
+        }
+      },
+      "tags": [
+        "attack.execution",
+        "attack.t1059.006"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0002"
+          ],
+          "name": [
+            "Execution"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1059"
+          ],
+          "name": [
+            "Command and Scripting Interpreter"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "auditd - chạy chương trình từ thư mục tạm",
+        "author": "mini-soc",
+        "description": "Tiến trình được thực thi từ /tmp, /var/tmp hoặc /dev/shm: nơi kẻ tấn công hay thả công cụ, shell SUID.",
+        "references": [
+          "https://attack.mitre.org/techniques/T1204/002/"
+        ]
+      },
+      "sigma_id": "a1c0ffee-a0d1-4d2b-9a77-55e5f1ab0003",
+      "enabled": true,
+      "status": "experimental",
+      "level": "medium",
+      "logsource": {
+        "product": "auditd",
+        "service": "auditd"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "wazuh.integration.name": "auditd",
+          "rule.name": [
+            "exec",
+            "exec_web"
+          ],
+          "process.executable|startswith": [
+            "/tmp/",
+            "/var/tmp/",
+            "/dev/shm/"
+          ]
+        }
+      },
+      "tags": [
+        "attack.execution",
+        "attack.t1204.002"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0002"
+          ],
+          "name": [
+            "Execution"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1204"
+          ],
+          "name": [
+            "User Execution"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "auditd - ghi thẳng vào file tài khoản (passwd/shadow/group)",
+        "author": "mini-soc",
+        "description": "/etc/passwd, /etc/shadow hoặc /etc/group bị ghi bởi chương trình không phải công cụ quản lý tài khoản: tạo tài khoản (vd UID 0) bằng cách sửa tay.",
+        "references": [
+          "https://attack.mitre.org/techniques/T1136/001/"
+        ]
+      },
+      "sigma_id": "a1c0ffee-a0d1-4d2b-9a77-55e5f1ab0004",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "auditd",
+        "service": "auditd"
+      },
+      "detection": {
+        "condition": "selection and not filter",
+        "selection": {
+          "wazuh.integration.name": "auditd",
+          "rule.name": "identity"
+        },
+        "filter": {
+          "process.executable|endswith": [
+            "/useradd",
+            "/usermod",
+            "/userdel",
+            "/groupadd",
+            "/groupmod",
+            "/groupdel",
+            "/gpasswd",
+            "/passwd",
+            "/chpasswd",
+            "/chage",
+            "/chfn",
+            "/chsh",
+            "/newusers",
+            "/vipw",
+            "/update-passwd",
+            "/systemd-sysusers",
+            "/unix_chkpwd",
+            "/pwck",
+            "/grpck",
+            "/dpkg"
+          ]
+        }
+      },
+      "tags": [
+        "attack.persistence",
+        "attack.t1136.001"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0003"
+          ],
+          "name": [
+            "Persistence"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1136"
+          ],
+          "name": [
+            "Create Account"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "auditd - ghi /etc/ld.so.preload",
+        "author": "mini-soc",
+        "description": "/etc/ld.so.preload bị ghi: cách nạp thư viện độc vào mọi tiến trình (rootkit userland).",
+        "references": [
+          "https://attack.mitre.org/techniques/T1574/006/"
+        ]
+      },
+      "sigma_id": "a1c0ffee-a0d1-4d2b-9a77-55e5f1ab0005",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "auditd",
+        "service": "auditd"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "wazuh.integration.name": "auditd",
+          "rule.name": "preload"
+        }
+      },
+      "tags": [
+        "attack.persistence",
+        "attack.t1574.006"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0003"
+          ],
+          "name": [
+            "Persistence"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1574"
+          ],
+          "name": [
+            "Hijack Execution Flow"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "auditd - nạp hoặc gỡ module kernel",
+        "author": "mini-soc",
+        "description": "init_module/finit_module/delete_module: rootkit kernel hoặc tắt cơ chế bảo vệ. Hiếm trên server đã chạy ổn định.",
+        "references": [
+          "https://attack.mitre.org/techniques/T1547/006/"
+        ]
+      },
+      "sigma_id": "a1c0ffee-a0d1-4d2b-9a77-55e5f1ab0006",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "auditd",
+        "service": "auditd"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "wazuh.integration.name": "auditd",
+          "rule.name": "kernel_modules"
+        }
+      },
+      "tags": [
+        "attack.persistence",
+        "attack.t1547.006"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0003"
+          ],
+          "name": [
+            "Persistence"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1547"
+          ],
+          "name": [
+            "Boot or Logon Autostart Execution"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "auditd - lệnh reverse shell qua /dev/tcp hoặc netcat -e",
+        "author": "mini-soc",
+        "description": "Dòng lệnh có dấu hiệu reverse shell. (nguồn: auditd execve trên server thật)",
+        "references": [
+          "https://attack.mitre.org/techniques/T1059/004/"
+        ]
+      },
+      "sigma_id": "a1c0ffee-a0d1-4d2b-9a77-55e5f1ab0007",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "auditd",
+        "service": "auditd"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "wazuh.integration.name": "auditd",
+          "rule.name": [
+            "exec",
+            "exec_web"
+          ],
+          "process.command_line|contains": [
+            "/dev/tcp/",
+            "/dev/udp/",
+            " -e /bin/sh",
+            " -e /bin/bash",
+            "bash -i"
+          ]
+        }
+      },
+      "tags": [
+        "attack.execution",
+        "attack.t1059.004"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0002"
+          ],
+          "name": [
+            "Execution"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1059.004"
+          ],
+          "name": [
+            "Unix Shell"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "auditd - lệnh giải mã base64 (payload che giấu)",
+        "author": "mini-soc",
+        "description": "Giải mã base64 trên dòng lệnh. (nguồn: auditd execve trên server thật)",
+        "references": [
+          "https://attack.mitre.org/techniques/T1140/"
+        ]
+      },
+      "sigma_id": "a1c0ffee-a0d1-4d2b-9a77-55e5f1ab0008",
+      "enabled": true,
+      "status": "experimental",
+      "level": "medium",
+      "logsource": {
+        "product": "auditd",
+        "service": "auditd"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "wazuh.integration.name": "auditd",
+          "rule.name": [
+            "exec",
+            "exec_web"
+          ],
+          "process.command_line|contains": [
+            "base64 -d",
+            "base64 --decode",
+            "base64 -D"
+          ]
+        }
+      },
+      "tags": [
+        "attack.defense-evasion",
+        "attack.t1140"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0005"
+          ],
+          "name": [
+            "Defense Evasion"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1140"
+          ],
+          "name": [
+            "Deobfuscate/Decode Files or Information"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "auditd - lệnh đọc hoặc sao chép /etc/shadow",
+        "author": "mini-soc",
+        "description": "Truy cập file băm mật khẩu ngoài công cụ quản trị tài khoản. (nguồn: auditd execve trên server thật)",
+        "references": [
+          "https://attack.mitre.org/techniques/T1003/008/"
+        ]
+      },
+      "sigma_id": "a1c0ffee-a0d1-4d2b-9a77-55e5f1ab0009",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "auditd",
+        "service": "auditd"
+      },
+      "detection": {
+        "condition": "selection and not filter",
+        "selection": {
+          "wazuh.integration.name": "auditd",
+          "rule.name": [
+            "exec",
+            "exec_web"
+          ],
+          "process.command_line|contains": [
+            "/etc/shadow",
+            "/etc/gshadow"
+          ]
+        },
+        "filter": {
+          "wazuh.integration.name": "auditd",
+          "rule.name": [
+            "exec",
+            "exec_web"
+          ],
+          "process.executable|endswith": [
+            "/passwd",
+            "/chpasswd",
+            "/useradd",
+            "/usermod",
+            "/userdel",
+            "/groupadd",
+            "/unix_chkpwd",
+            "/chage"
+          ]
+        }
+      },
+      "tags": [
+        "attack.credential-access",
+        "attack.t1003.008"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0006"
+          ],
+          "name": [
+            "Credential Access"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1003.008"
+          ],
+          "name": [
+            "/etc/passwd and /etc/shadow"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "auditd - lệnh xoá trắng hoặc huỷ file log",
+        "author": "mini-soc",
+        "description": "Lệnh truncate/shred/rm nhắm vào /var/log. (nguồn: auditd execve trên server thật)",
+        "references": [
+          "https://attack.mitre.org/techniques/T1070/002/"
+        ]
+      },
+      "sigma_id": "a1c0ffee-a0d1-4d2b-9a77-55e5f1ab0010",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "auditd",
+        "service": "auditd"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "wazuh.integration.name": "auditd",
+          "rule.name": [
+            "exec",
+            "exec_web"
+          ],
+          "process.executable|endswith": [
+            "/truncate",
+            "/shred",
+            "/rm",
+            "/unlink"
+          ],
+          "process.command_line|contains": "/var/log/"
+        }
+      },
+      "tags": [
+        "attack.defense-evasion",
+        "attack.t1070.002"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0005"
+          ],
+          "name": [
+            "Defense Evasion"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1070.002"
+          ],
+          "name": [
+            "Clear Linux or Mac System Logs"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "auditd - lệnh xoá hoặc vô hiệu lịch sử lệnh",
+        "author": "mini-soc",
+        "description": "Thao tác với file lịch sử lệnh shell. (nguồn: auditd execve trên server thật)",
+        "references": [
+          "https://attack.mitre.org/techniques/T1070/003/"
+        ]
+      },
+      "sigma_id": "a1c0ffee-a0d1-4d2b-9a77-55e5f1ab0011",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "auditd",
+        "service": "auditd"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "wazuh.integration.name": "auditd",
+          "rule.name": [
+            "exec",
+            "exec_web"
+          ],
+          "process.command_line|contains": [
+            ".bash_history",
+            ".zsh_history",
+            "HISTFILE=/dev/null",
+            "history -c"
+          ]
+        }
+      },
+      "tags": [
+        "attack.defense-evasion",
+        "attack.t1070.003"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0005"
+          ],
+          "name": [
+            "Defense Evasion"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1070.003"
+          ],
+          "name": [
+            "Clear Command History"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "auditd - lệnh dừng công cụ phòng thủ",
+        "author": "mini-soc",
+        "description": "Dừng Fail2Ban/Wazuh/Suricata/auditd. (nguồn: auditd execve trên server thật)",
+        "references": [
+          "https://attack.mitre.org/techniques/T1562/001/"
+        ]
+      },
+      "sigma_id": "a1c0ffee-a0d1-4d2b-9a77-55e5f1ab0012",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "auditd",
+        "service": "auditd"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "wazuh.integration.name": "auditd",
+          "rule.name": [
+            "exec",
+            "exec_web"
+          ],
+          "process.command_line|contains": [
+            "fail2ban-client stop",
+            "systemctl stop fail2ban",
+            "systemctl stop wazuh",
+            "wazuh-control stop",
+            "pkill suricata",
+            "pkill -f yara",
+            "systemctl stop suricata",
+            "systemctl stop auditd",
+            "service auditd stop"
+          ]
+        }
+      },
+      "tags": [
+        "attack.defense-evasion",
+        "attack.t1562.001"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0005"
+          ],
+          "name": [
+            "Defense Evasion"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1562.001"
+          ],
+          "name": [
+            "Disable or Modify Tools"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "auditd - lệnh tắt hoặc xoá luật tường lửa",
+        "author": "mini-soc",
+        "description": "Tắt UFW hoặc xoá luật iptables/nftables. (nguồn: auditd execve trên server thật)",
+        "references": [
+          "https://attack.mitre.org/techniques/T1562/004/"
+        ]
+      },
+      "sigma_id": "a1c0ffee-a0d1-4d2b-9a77-55e5f1ab0013",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "auditd",
+        "service": "auditd"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "wazuh.integration.name": "auditd",
+          "rule.name": [
+            "exec",
+            "exec_web"
+          ],
+          "process.command_line|contains": [
+            "ufw disable",
+            "nft flush ruleset",
+            "systemctl stop ufw",
+            "systemctl disable ufw"
+          ]
+        }
+      },
+      "tags": [
+        "attack.defense-evasion",
+        "attack.t1562.004"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0005"
+          ],
+          "name": [
+            "Defense Evasion"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1562.004"
+          ],
+          "name": [
+            "Disable or Modify System Firewall"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "auditd - lệnh đặt bit setuid",
+        "author": "mini-soc",
+        "description": "chmod đặt bit SUID/SGID. (nguồn: auditd execve trên server thật)",
+        "references": [
+          "https://attack.mitre.org/techniques/T1548/001/"
+        ]
+      },
+      "sigma_id": "a1c0ffee-a0d1-4d2b-9a77-55e5f1ab0014",
+      "enabled": true,
+      "status": "experimental",
+      "level": "high",
+      "logsource": {
+        "product": "auditd",
+        "service": "auditd"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "wazuh.integration.name": "auditd",
+          "rule.name": [
+            "exec",
+            "exec_web"
+          ],
+          "process.executable|endswith": [
+            "/chmod"
+          ],
+          "process.command_line|contains": [
+            "u+s",
+            "+s ",
+            " 4755",
+            " 4777",
+            " 4750",
+            " 6755"
+          ]
+        }
+      },
+      "tags": [
+        "attack.privilege-escalation",
+        "attack.t1548.001"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0004"
+          ],
+          "name": [
+            "Privilege Escalation"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1548.001"
+          ],
+          "name": [
+            "Setuid and Setgid"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "auditd - lệnh tạo tài khoản mới",
+        "author": "mini-soc",
+        "description": "Tạo tài khoản cục bộ. (nguồn: auditd execve trên server thật)",
+        "references": [
+          "https://attack.mitre.org/techniques/T1136/001/"
+        ]
+      },
+      "sigma_id": "a1c0ffee-a0d1-4d2b-9a77-55e5f1ab0015",
+      "enabled": true,
+      "status": "experimental",
+      "level": "medium",
+      "logsource": {
+        "product": "auditd",
+        "service": "auditd"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "wazuh.integration.name": "auditd",
+          "rule.name": [
+            "exec",
+            "exec_web"
+          ],
+          "process.executable|endswith": [
+            "/useradd",
+            "/adduser"
+          ]
+        }
+      },
+      "tags": [
+        "attack.persistence",
+        "attack.t1136.001"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0003"
+          ],
+          "name": [
+            "Persistence"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1136.001"
+          ],
+          "name": [
+            "Local Account"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "auditd - lệnh lục tìm mật khẩu trong file",
+        "author": "mini-soc",
+        "description": "grep đệ quy tìm chuỗi mật khẩu. (nguồn: auditd execve trên server thật)",
+        "references": [
+          "https://attack.mitre.org/techniques/T1552/001/"
+        ]
+      },
+      "sigma_id": "a1c0ffee-a0d1-4d2b-9a77-55e5f1ab0016",
+      "enabled": true,
+      "status": "experimental",
+      "level": "medium",
+      "logsource": {
+        "product": "auditd",
+        "service": "auditd"
+      },
+      "detection": {
+        "condition": "selection and recursive",
+        "selection": {
+          "wazuh.integration.name": "auditd",
+          "rule.name": [
+            "exec",
+            "exec_web"
+          ],
+          "process.executable|endswith": [
+            "/grep",
+            "/egrep",
+            "/rg"
+          ],
+          "process.command_line|contains": [
+            "password",
+            "passwd",
+            "secret",
+            "credential"
+          ]
+        },
+        "recursive": {
+          "wazuh.integration.name": "auditd",
+          "rule.name": [
+            "exec",
+            "exec_web"
+          ],
+          "process.command_line|contains": [
+            " -r",
+            " -R",
+            "-ri",
+            "-ir",
+            "-rIi",
+            "-rIil",
+            "--recursive"
+          ]
+        }
+      },
+      "tags": [
+        "attack.credential-access",
+        "attack.t1552.001"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0006"
+          ],
+          "name": [
+            "Credential Access"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1552.001"
+          ],
+          "name": [
+            "Credentials In Files"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "auditd - lệnh đẩy dữ liệu ra ngoài bằng curl/wget",
+        "author": "mini-soc",
+        "description": "curl/wget gửi file ra ngoài. (nguồn: auditd execve trên server thật)",
+        "references": [
+          "https://attack.mitre.org/techniques/T1048/003/"
+        ]
+      },
+      "sigma_id": "a1c0ffee-a0d1-4d2b-9a77-55e5f1ab0017",
+      "enabled": true,
+      "status": "experimental",
+      "level": "medium",
+      "logsource": {
+        "product": "auditd",
+        "service": "auditd"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "wazuh.integration.name": "auditd",
+          "rule.name": [
+            "exec",
+            "exec_web"
+          ],
+          "process.executable|endswith": [
+            "/curl",
+            "/wget"
+          ],
+          "process.command_line|contains": [
+            "--data-binary @",
+            "-d @",
+            "--upload-file",
+            " -T ",
+            "-F file=@",
+            "--post-file"
+          ]
+        }
+      },
+      "tags": [
+        "attack.exfiltration",
+        "attack.t1048.003"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0010"
+          ],
+          "name": [
+            "Exfiltration"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1048.003"
+          ],
+          "name": [
+            "Exfiltration Over Unencrypted Non-C2 Protocol"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "auditd - lệnh mã hoá file hàng loạt bằng openssl",
+        "author": "mini-soc",
+        "description": "openssl enc mã hoá file (có thể là ransomware). (nguồn: auditd execve trên server thật)",
+        "references": [
+          "https://attack.mitre.org/techniques/T1486/"
+        ]
+      },
+      "sigma_id": "a1c0ffee-a0d1-4d2b-9a77-55e5f1ab0018",
+      "enabled": true,
+      "status": "experimental",
+      "level": "medium",
+      "logsource": {
+        "product": "auditd",
+        "service": "auditd"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "wazuh.integration.name": "auditd",
+          "rule.name": [
+            "exec",
+            "exec_web"
+          ],
+          "process.executable|endswith": [
+            "/openssl"
+          ],
+          "process.command_line|contains": [
+            " enc ",
+            "-aes"
+          ]
+        }
+      },
+      "tags": [
+        "attack.impact",
+        "attack.t1486"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0040"
+          ],
+          "name": [
+            "Impact"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1486"
+          ],
+          "name": [
+            "Data Encrypted for Impact"
+          ]
+        }
+      }
+    },
+    {
+      "metadata": {
+        "title": "auditd - lệnh tải file thực thi vào thư mục tạm",
+        "author": "mini-soc",
+        "description": "curl/wget ghi file vào /tmp, /var/tmp, /dev/shm. (nguồn: auditd execve trên server thật)",
+        "references": [
+          "https://attack.mitre.org/techniques/T1105/"
+        ]
+      },
+      "sigma_id": "a1c0ffee-a0d1-4d2b-9a77-55e5f1ab0019",
+      "enabled": true,
+      "status": "experimental",
+      "level": "low",
+      "logsource": {
+        "product": "auditd",
+        "service": "auditd"
+      },
+      "detection": {
+        "condition": "selection",
+        "selection": {
+          "wazuh.integration.name": "auditd",
+          "rule.name": [
+            "exec",
+            "exec_web"
+          ],
+          "process.executable|endswith": [
+            "/curl",
+            "/wget"
+          ],
+          "process.command_line|contains": [
+            " /tmp/",
+            " /var/tmp/",
+            " /dev/shm/",
+            "-o /tmp",
+            "-O /tmp"
+          ]
+        }
+      },
+      "tags": [
+        "attack.command-and-control",
+        "attack.t1105"
+      ],
+      "mitre": {
+        "tactic": {
+          "id": [
+            "TA0011"
+          ],
+          "name": [
+            "Command and Control"
+          ]
+        },
+        "technique": {
+          "id": [
+            "T1105"
+          ],
+          "name": [
+            "Ingress Tool Transfer"
+          ]
+        }
+      }
+    }
+  ]
+}

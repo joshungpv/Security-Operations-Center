@@ -1,0 +1,4 @@
+# Finding do CHÍNH bộ benchmark production sinh ra (không bao giờ tính là phát hiện):
+# - mỗi kỹ thuật quyền root / www-data chạy qua sudo bằng lệnh bọc của user benchmark
+^Sudo command executed - minisoc-bench$
+# Biến BENCH_EXTRA_NOISE=<file> thêm mẫu riêng của môi trường thử (mỗi dòng một biểu thức chính quy).

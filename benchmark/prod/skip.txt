@@ -1,0 +1,2 @@
+# Kỹ thuật KHÔNG chạy trên máy thử production (mỗi dòng: id  lý do)
+T1562.004-disable-firewall   ufw enable trên máy thật có thể chặn luôn SSH của bạn nếu chưa cho phép cổng

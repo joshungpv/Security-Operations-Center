@@ -246,15 +246,19 @@ Luôn giữ **console của nhà cung cấp** (hoặc KVM/iLO với máy vật l
 | Log Apache / nginx (nếu có) | User-agent công cụ quét (sqlmap, Nikto), chuỗi SQL injection, path traversal |
 | Fail2Ban (`fail2ban.log`, `fail2ban/fail2ban.json`) | IP vượt ngưỡng (`would_ban`), IP bị chặn (`ban`) |
 | YARA watcher | File EICAR, webshell PHP, reverse shell một dòng trong `/tmp`, `/var/tmp`, `/dev/shm`, `/var/www` |
-| FIM thời gian thực | `/root/.ssh`, `/home/*/.ssh` (authorized_keys), cron, unit systemd, `/etc/ld.so.preload`, `/etc/profile.d`, sudoers, passwd/group, PAM, cấu hình SSH, `/tmp`, `/var/tmp`, `/dev/shm`, web root, cấu hình Fail2Ban/UFW/YARA |
-| FIM định kỳ (12 giờ) | `/etc`, `/usr/bin`, `/usr/sbin`, `/bin`, `/sbin`, `/boot`, `/usr/local/bin`, `/usr/local/sbin` |
+| FIM thời gian thực | Cả `/etc` (sudoers, passwd/group, PAM, cấu hình SSH, cron, unit systemd, `/etc/ld.so.preload`, `/etc/profile.d`, cấu hình Fail2Ban/UFW/YARA...), `/usr/lib/systemd/system`, `/var/spool/cron`, file khởi động shell (`~/.bashrc`, `~/.profile`...) và `authorized_keys` của mọi user trong `/home` và `/root` (kể cả user tạo sau), `/tmp`, `/var/tmp`, `/dev/shm`, web root. Có luật mức cao cho thay đổi authorized_keys, file khởi động shell / cron / systemd và sudoers |
+| FIM định kỳ (12 giờ) | `/usr/bin`, `/usr/sbin`, `/bin`, `/sbin`, `/boot`, `/usr/local/bin`, `/usr/local/sbin` |
 | Wazuh có sẵn | Kiểm kê gói/cổng/tiến trình, lỗ hổng (CVE), SCA, rootcheck, IOC theo hash |
-| auditd (`--auditd`) | Mọi lệnh được chạy (execve), shell/python/perl/nc tự mở kết nối mạng (reverse shell không cần file), sudo/su/pkexec, setuid về root, nạp module kernel, thay đổi cron/systemd/ld.so.preload/sudoers/SSH. Wazuh 5 có sẵn rule Sigma cho auditd như *shell do user web chạy*, *netcat do user web chạy*, *tải về rồi chạy bằng shell*, *đọc lịch sử lệnh*, *xoá lịch sử lệnh*, *ghi ld.so.preload*, *đào coin* |
+| auditd (`--auditd`) | Mọi lệnh được chạy (execve), shell/python/perl/nc tự mở kết nối mạng (reverse shell không cần file), sudo/su/pkexec, setuid về root, nạp module kernel, thay đổi cron/systemd/ld.so.preload/sudoers/SSH. Ngoài rule Sigma có sẵn của Wazuh 5 cho auditd (*shell do user web chạy*, *netcat executed*...) còn có 19 luật mini-SOC (`wazuh/content/mini-soc-auditd.json`): reverse shell từ shell/netcat (high), trình thông dịch kết nối ra ngoài, chạy chương trình từ thư mục tạm, ghi thẳng passwd/shadow/group, ld.so.preload, module kernel, và các dòng lệnh như giải mã base64 rồi chạy, đọc `/etc/shadow`, xoá log hoặc lịch sử lệnh, dừng công cụ phòng thủ, setuid, tạo tài khoản, lục mật khẩu, đẩy dữ liệu bằng curl/wget, mã hoá bằng openssl |
 
 Ghi chú về auditd: ghi mọi `execve` tạo nhiều log trên server bận (cron dày, CI). Khi đó dùng
 `--auditd-exec users` (chỉ người dùng đăng nhập + user web `www-data`). Từ khoá trong luật (`exec`,
 `shell_net`, `priv_esc`, `persist_cron`, `persist_systemd`, `preload`, `ssh_keys`, `identity`...) xuất hiện ở
 trường `rule.name` của sự kiện, dùng để lọc trên dashboard.
+
+Đo trên kernel Ubuntu 24.04 thật bằng benchmark production ([`benchmark/prod/`](../benchmark/prod/README.vi.md)):
+cấu hình này phát hiện 27/32 kỹ thuật tại chỗ, 75% ở mức medium trở lên (trước khi thêm luật auditd và sửa FIM:
+14/32 và 31%), báo nhầm medium+ khi quản trị viên làm việc bình thường vẫn là 4.
 
 ## 10. Vận hành
 
@@ -317,10 +321,11 @@ mạng Docker riêng, gọi manager qua địa chỉ của host (một server d�
 | `backup.sh` → `restore.sh` | Agent giữ nguyên đăng ký và kết nối lại |
 | `--renew-manager-cert` thêm tên miền | Agent kết nối lại bình thường |
 | Bản ghi audit (execve) đưa vào `audit.log` | Wazuh giải mã bằng integration auditd và bật 4 rule: *Shell or interpreter started by a web server user*, *Netcat-like network tool started by a web server user*, *Netcat executed*, *Shell history file read* |
+| auditd trên **kernel thật** (Ubuntu 24.04.5, kernel 6.18, máy ảo), `install-agent.sh --method bundle --auditd`, 32 kỹ thuật tại chỗ | Nạp đủ 36 luật audit; phát hiện 27/32, 75% ở mức medium+ (chi tiết và lưu ý: [`benchmark/prod/`](../benchmark/prod/README.vi.md)) |
 
 **Chưa kiểm chứng được** (môi trường thử không cho phép):
 - Cài agent bằng `--method apt` từ `packages.wazuh.com` (môi trường thử không tới được trang này; đã thử bằng `--method bundle`).
-- auditd chạy thật trên kernel (container không được dùng audit của kernel; mới thử phần Wazuh đọc và phát hiện từ `audit.log`).
+- auditd dưới **systemd** thật: auditd đã chạy trên kernel thật, nhưng máy thử không có systemd nên các bước `systemctl` được thay bằng một shim (xem [`benchmark/prod/`](../benchmark/prod/README.vi.md)).
 - Ubuntu 22.04 và 26.04 (mới chạy thử Ubuntu 24.04).
 - UFW trên chính máy quản lý và service `mini-soc-docker-user` khi máy có systemd (mới thử phần luật `DOCKER-USER`).
 

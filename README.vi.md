@@ -336,6 +336,9 @@ theo dõi tức thời cả `/etc` và giám sát dòng lệnh (snoopy, mục 6.
 
 Chi tiết chỉ số và quy trình cho bản fork: [benchmark/README.vi.md](benchmark/README.vi.md).
 
+**Bản production trên Ubuntu thật (có auditd):** [benchmark/prod/](benchmark/prod/README.vi.md) đo 32 kỹ thuật tại chỗ trên
+một máy thử: 27/32 phát hiện, 75% ở mức medium trở lên (kernel thật, auditd thật; máy thử không có systemd, xem lưu ý trong đó).
+
 ### Ảnh chụp
 
 **Tổng quan Wazuh 5 sau khi chạy kịch bản** – 1 agent active, finding theo mức độ, MITRE ATT&CK:

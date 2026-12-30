@@ -309,16 +309,17 @@ def ensure_user_detector(name, detector_type, index, rule_titles):
     sys.exit(f"[content-init] lỗi tạo detector '{name}': {st} {res}")
 
 
-def fim_content():
-    """Nâng mức cảnh báo cho thay đổi FIM nhạy cảm (vd authorized_keys) bằng một integration +
-    detector riêng, vì detector FIM chuẩn không cho gắn custom rule."""
-    spec = load("mini-soc-fim.json")
+def extra_content(filename):
+    """Luật tuỳ chỉnh gắn vào một integration chuẩn (wazuh-fim, auditd...) bằng một integration cùng tên
+    ở space custom + detector riêng, vì detector chuẩn không cho gắn custom rule."""
+    spec = load(filename)
     title = spec["integration"]["metadata"]["title"]
+    dtype = spec.get("detector_type", title)
     rule_titles = [r["metadata"]["title"] for r in spec["rules"]]
 
     if find_in_space("wazuh-threatintel-integrations", "document.metadata.title", title, "custom"):
         print(f"[content-init] = integration '{title}' đã ở space custom")
-        ensure_user_detector(spec["detector_name"], "wazuh-fim", spec["detector_index"], rule_titles)
+        ensure_user_detector(spec["detector_name"], dtype, spec["detector_index"], rule_titles)
         return
 
     integ = find_in_space("wazuh-threatintel-integrations", "document.metadata.title", title, "draft")
@@ -354,14 +355,15 @@ def fim_content():
 
     global CHANGED
     CHANGED = True
-    ensure_user_detector(spec["detector_name"], "wazuh-fim", spec["detector_index"], rule_titles)
+    ensure_user_detector(spec["detector_name"], dtype, spec["detector_index"], rule_titles)
 
 
 if __name__ == "__main__":
     wait_ready()
     enable_standard()
     custom_content()
-    fim_content()
+    extra_content("mini-soc-fim.json")      # FIM: authorized_keys, shell rc, cron, sudoers... mức cao
+    extra_content("mini-soc-auditd.json")   # auditd (server thật, install-agent.sh --auditd)
     if CHANGED:
         # Manager đồng bộ nội dung từ indexer khoảng 30 giây một lần: chờ để sự kiện đầu tiên
         # của endpoint được decode bằng nội dung mới.

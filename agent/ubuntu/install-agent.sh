@@ -196,17 +196,31 @@ BLOCK=$(mktemp -p /run mini-soc-block.XXXXXX)   # /run: không nằm trong vùng
     <frequency>600</frequency>
   </localfile>
   <syscheck>
-    <!-- cấu hình truy cập + tài khoản -->
-    <directories realtime="yes" check_all="yes">/etc/ssh,/etc/sudoers,/etc/sudoers.d,/etc/passwd,/etc/group,/etc/pam.d</directories>
-    <!-- chỗ kẻ tấn công hay cài bám trụ (persistence) -->
+    <!-- Cả /etc theo dõi tức thời: cấu hình truy cập + tài khoản (ssh, sudoers, passwd, group, pam.d),
+         chỗ cài cắm duy trì (crontab, cron.d, systemd/system, profile.d, ld.so.preload, rc.local, profile,
+         bash.bashrc) và cấu hình chính các công cụ phòng thủ (fail2ban, ufw, yara).
+         KHÔNG khai báo từng file: theo dõi một file mất tác dụng sau lần đầu file bị thay bằng file mới
+         (useradd, sed -i, trình soạn thảo đều làm vậy) – đã thấy khi đo trên Ubuntu thật. -->
+    <directories realtime="yes" check_all="yes" report_changes="yes">/etc</directories>
+    <directories realtime="yes" check_all="yes">/usr/lib/systemd/system</directories>
+    <directories realtime="yes" check_all="yes" report_changes="yes">/var/spool/cron</directories>
+    <!-- Trong thư mục home chỉ theo dõi file khởi động shell (~/.bashrc, ~/.profile...: T1546.004) và khoá SSH
+         (authorized_keys: T1098.004), kể cả của user tạo SAU khi cài agent. recursion_level giới hạn ở
+         /home/<user>/.ssh để không đặt inotify lên cả cây thư mục home -->
+    <directories realtime="yes" check_all="yes" report_changes="yes" recursion_level="2" restrict=".bashrc$|.bash_profile$|.bash_login$|.bash_logout$|.profile$|.zshrc$|.zprofile$|.zshenv$|authorized_keys$|authorized_keys2$">/home</directories>
+    <directories realtime="yes" check_all="yes" report_changes="yes" recursion_level="1" restrict=".bashrc$|.bash_profile$|.bash_login$|.profile$|.zshrc$|.zprofile$|.zshenv$|authorized_keys$|authorized_keys2$">/root</directories>
     <directories realtime="yes" check_all="yes" report_changes="yes">/root/.ssh,/home/*/.ssh</directories>
-    <directories realtime="yes" check_all="yes">/etc/crontab,/etc/cron.d,/etc/cron.hourly,/etc/cron.daily,/var/spool/cron/crontabs</directories>
-    <directories realtime="yes" check_all="yes">/etc/systemd/system,/usr/lib/systemd/system,/etc/profile.d,/etc/ld.so.preload,/etc/rc.local</directories>
     <!-- thư mục tạm hay bị thả công cụ/mã độc (YARA cũng quét các thư mục này) -->
     <directories realtime="yes" check_all="yes">/tmp,/var/tmp,/dev/shm</directories>
-    <!-- chính các công cụ phòng thủ -->
-    <directories realtime="yes" check_all="yes">/etc/fail2ban,/etc/ufw,/etc/yara</directories>
     <directories check_all="yes">/usr/local/bin,/usr/local/sbin</directories>
+    <ignore>/etc/ld.so.cache</ignore>
+    <ignore>/etc/mtab</ignore>
+    <!-- file tạm của chính Wazuh agent (hc_*) và của Docker mỗi lần docker exec / healthcheck (runc-process*):
+         không phải dấu hiệu tấn công, chỉ gây nhiễu -->
+    <ignore type="sregex">^/tmp/hc_|^/tmp/runc-process</ignore>
+    <nodiff>/etc/shadow</nodiff>
+    <nodiff>/etc/gshadow</nodiff>
+    <nodiff type="sregex">^/etc/ssl/private/</nodiff>
 XML
   # /home/*/.ssh: thêm tường minh các thư mục đang có (phòng khi wildcard không được mở rộng)
   for h in /home/*/.ssh; do [ -d "$h" ] && printf '    <directories realtime="yes" check_all="yes" report_changes="yes">%s</directories>\n' "$h"; done
