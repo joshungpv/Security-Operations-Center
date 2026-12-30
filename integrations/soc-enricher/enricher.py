@@ -5,11 +5,13 @@ soc-enricher – làm giàu và chuyển tiếp cảnh báo của Wazuh 5 (mini-
 Luồng: wazuh-findings-v5-*  ->  (OTX, VirusTotal, LLM)  ->  index soc-enriched-alerts
                                                        ->  Shuffle webhook  (-> Jira)
                                                        ->  hoặc Jira trực tiếp
+                                                       ->  Telegram / email (chỉ mức nghiêm trọng)
 
 Mọi tích hợp đều TUỲ CHỌN: thiếu API key thì bước đó được bỏ qua, service vẫn chạy.
 Chỉ dùng thư viện chuẩn của Python.
 """
-import base64, hashlib, ipaddress, json, os, ssl, sys, time, urllib.error, urllib.parse, urllib.request
+import base64, hashlib, ipaddress, json, os, smtplib, ssl, sys, time, urllib.error, urllib.parse, urllib.request
+from email.message import EmailMessage
 from datetime import datetime, timedelta, timezone
 
 E = os.environ.get
@@ -36,6 +38,19 @@ SHUFFLE_VERIFY = E("SHUFFLE_VERIFY_TLS", "false").lower() == "true"
 JIRA_URL, JIRA_EMAIL, JIRA_TOKEN = E("JIRA_URL", "").rstrip("/"), E("JIRA_EMAIL", ""), E("JIRA_API_TOKEN", "")
 JIRA_PROJECT, JIRA_TYPE = E("JIRA_PROJECT_KEY", ""), E("JIRA_ISSUE_TYPE", "Task")
 JIRA_DIRECT = E("JIRA_DIRECT", "false").lower() == "true"
+
+# Thông báo tới người trực: mặc định TẮT (bật khi điền token / máy chủ SMTP), chỉ mức critical.
+NOTIFY_MIN_LEVEL = E("NOTIFY_MIN_LEVEL", "critical").lower()
+NOTIFY_MAX_PER_HOUR = int(E("NOTIFY_MAX_PER_HOUR", "20"))
+NOTIFY_TITLE = E("NOTIFY_TITLE", "mini-SOC")
+DASHBOARD_URL = E("DASHBOARD_URL", "")
+TG_TOKEN, TG_CHAT = E("TELEGRAM_BOT_TOKEN", ""), E("TELEGRAM_CHAT_ID", "")
+TG_URL = E("TELEGRAM_API_URL", "https://api.telegram.org").rstrip("/")
+SMTP_HOST, SMTP_PORT = E("SMTP_HOST", ""), int(E("SMTP_PORT", "587") or 587)
+SMTP_USER, SMTP_PASSWORD = E("SMTP_USER", ""), E("SMTP_PASSWORD", "")
+SMTP_SECURITY = E("SMTP_SECURITY", "starttls").lower()      # starttls | ssl | none
+EMAIL_FROM = E("EMAIL_FROM", "") or SMTP_USER
+EMAIL_TO = [a.strip() for a in E("EMAIL_TO", "").split(",") if a.strip()]
 
 
 def log(*a):
@@ -186,6 +201,114 @@ def to_jira(alert):
     return {"status": st, "key": res.get("key")}
 
 
+# ───────────────────────── Thông báo (Telegram / email) ─────────────────────────
+def telegram_on():
+    return bool(TG_TOKEN and TG_CHAT)
+
+
+def email_on():
+    return bool(SMTP_HOST and EMAIL_TO and EMAIL_FROM)
+
+
+def notify_text(alert):
+    lines = [f"[{NOTIFY_TITLE}] {alert['level'].upper()}: {alert['rule']}",
+             f"Máy: {alert.get('agent') or '-'}"]
+    if alert.get("source_ip"):
+        lines.append(f"IP nguồn: {alert['source_ip']}")
+    if alert.get("destination_ip"):
+        lines.append(f"IP đích: {alert['destination_ip']}")
+    f = alert.get("file") or {}
+    if f.get("path"):
+        lines.append(f"File: {f['path']}")
+    tech = (alert.get("mitre") or {}).get("technique") or []
+    if tech:
+        lines.append("MITRE: " + ", ".join(tech))
+    lines.append(f"Thời điểm: {alert.get('finding_time')}")
+    vt = (alert.get("threat_intel") or {}).get("virustotal") or {}
+    if vt.get("malicious"):
+        lines.append(f"VirusTotal: {vt['malicious']} engine báo độc")
+    if alert.get("llm_summary"):
+        lines += ["", alert["llm_summary"].strip()[:1200]]
+    if DASHBOARD_URL:
+        lines += ["", f"Dashboard: {DASHBOARD_URL}"]
+    return "\n".join(lines)
+
+
+def send_telegram(text):
+    if not telegram_on():
+        return None
+    st, res = http("POST", f"{TG_URL}/bot{TG_TOKEN}/sendMessage",
+                   {"chat_id": TG_CHAT, "text": text[:4000], "disable_web_page_preview": True})
+    if st != 200 or not res.get("ok", False):
+        # không in token: res của Telegram không chứa token
+        log(f"Telegram lỗi HTTP {st}: {str(res.get('description') or res)[:200]}")
+    return {"status": st, "ok": bool(res.get("ok")) if isinstance(res, dict) else False}
+
+
+def send_email(subject, text):
+    if not email_on():
+        return None
+    msg = EmailMessage()
+    msg["Subject"], msg["From"], msg["To"] = subject[:200], EMAIL_FROM, ", ".join(EMAIL_TO)
+    msg.set_content(text)
+    try:
+        if SMTP_SECURITY == "ssl":
+            srv = smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=20, context=EXT_CTX)
+        else:
+            srv = smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20)
+            if SMTP_SECURITY == "starttls":
+                srv.starttls(context=EXT_CTX)
+        with srv:
+            if SMTP_USER and SMTP_PASSWORD:
+                srv.login(SMTP_USER, SMTP_PASSWORD)
+            srv.send_message(msg)
+        return {"status": "sent", "to": len(EMAIL_TO)}
+    except (OSError, smtplib.SMTPException) as e:
+        log(f"Email lỗi: {type(e).__name__}: {str(e)[:200]}")
+        return {"status": "error", "error": type(e).__name__}
+
+
+class Notifier:
+    """Gửi thông báo cho finding đủ nặng, tối đa NOTIFY_MAX_PER_HOUR tin/giờ. Vượt ngưỡng thì gom lại
+    và gửi một tin tổng hợp khi có chỗ, để một đợt tấn công ồn ào không làm ngập điện thoại."""
+
+    def __init__(self):
+        self.sent, self.suppressed = [], []
+
+    def due(self, level):
+        return (telegram_on() or email_on()) and level in levels_from(NOTIFY_MIN_LEVEL)
+
+    def _room(self):
+        now = time.time()
+        self.sent = [t for t in self.sent if now - t < 3600]
+        return len(self.sent) < NOTIFY_MAX_PER_HOUR
+
+    def _send(self, subject, text):
+        self.sent.append(time.time())
+        return {"telegram": send_telegram(text), "email": send_email(subject, text)}
+
+    def flush(self):
+        if self.suppressed and self._room():
+            n, rules = len(self.suppressed), sorted({a["rule"] for a in self.suppressed})
+            text = (f"[{NOTIFY_TITLE}] {n} cảnh báo nghiêm trọng khác đã bị gom lại "
+                    f"(vượt {NOTIFY_MAX_PER_HOUR} tin/giờ):\n- " + "\n- ".join(r or "?" for r in rules[:15]))
+            self.suppressed = []
+            self._send(f"[{NOTIFY_TITLE}] {n} cảnh báo bị gom", text)
+
+    def __call__(self, alert):
+        if not self.due(alert["level"]):
+            return None
+        self.flush()
+        if not self._room():
+            self.suppressed.append(alert)
+            return {"suppressed": True}
+        return self._send(f"[{NOTIFY_TITLE}] {alert['level'].upper()}: {alert['rule']}"[:200], notify_text(alert))
+
+
+def levels_from(lvl):
+    return LEVELS[LEVELS.index(lvl):] if lvl in LEVELS else ["critical"]
+
+
 # ───────────────────────── Xử lý finding ─────────────────────────
 def g(d, path, default=None):
     for p in path.split("."):
@@ -250,17 +373,39 @@ def save_state(st):
     os.replace(tmp, STATE)
 
 
+def test_notify():
+    """python3 enricher.py --test-notify : gửi một tin thử để kiểm tra token/SMTP (không đọc indexer)."""
+    if not (telegram_on() or email_on()):
+        sys.exit("Chưa cấu hình Telegram (TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID) hay email "
+                 "(SMTP_HOST + EMAIL_TO + EMAIL_FROM/SMTP_USER) trong .env")
+    alert = {"level": "critical", "rule": "Tin thử từ mini-SOC (không phải tấn công)", "agent": "test",
+             "finding_time": datetime.now(timezone.utc).isoformat(), "mitre": {"technique": []}}
+    res = Notifier()(alert) if NOTIFY_MIN_LEVEL in LEVELS else None
+    log(f"kết quả gửi thử: {res}")
+    ok = res and all(v is None or v.get("ok") or v.get("status") == "sent" for v in res.values())
+    sys.exit(0 if ok else 1)
+
+
 def main():
-    levels = LEVELS[LEVELS.index(MIN_LEVEL):] if MIN_LEVEL in LEVELS else ["high", "critical"]
+    if "--test-notify" in sys.argv:
+        return test_notify()
+    levels = levels_from(MIN_LEVEL) if MIN_LEVEL in LEVELS else ["high", "critical"]
+    notifier = Notifier()
+    # đọc cả các mức chỉ dùng để thông báo (VD NOTIFY_MIN_LEVEL=medium < MIN_LEVEL=high)
+    read_levels = sorted(set(levels) | (set(levels_from(NOTIFY_MIN_LEVEL)) if notifier.due("critical") else set()),
+                         key=LEVELS.index)
     log(f"bắt đầu: level>={levels[0]}, VT={'on' if VT_KEY else 'off'}, OTX={'on' if OTX_KEY else 'off'}, "
         f"LLM={'on' if (LLM_PROVIDER and LLM_KEY and LLM_MODEL) else 'off'}, "
-        f"Shuffle={'on' if SHUFFLE_URL else 'off'}, Jira={'on' if JIRA_DIRECT else 'off'}")
+        f"Shuffle={'on' if SHUFFLE_URL else 'off'}, Jira={'on' if JIRA_DIRECT else 'off'}, "
+        f"Telegram={'on' if telegram_on() else 'off'}, Email={'on' if email_on() else 'off'}"
+        + (f" (thông báo từ mức {NOTIFY_MIN_LEVEL}, tối đa {NOTIFY_MAX_PER_HOUR}/giờ)"
+           if telegram_on() or email_on() else ""))
     state = load_state()
     while True:
         q = {"size": 100, "sort": [{"@timestamp": "asc"}],
              "query": {"bool": {"filter": [
                  {"range": {"@timestamp": {"gt": state["since"]}}},
-                 {"terms": {"wazuh.rule.level": levels}}]}}}
+                 {"terms": {"wazuh.rule.level": read_levels}}]}}}
         st, res = idx("POST", "/wazuh-findings-v5-*/_search", q)
         hits = res.get("hits", {}).get("hits", []) if st == 200 else []
         if st != 200:
@@ -276,12 +421,15 @@ def main():
                 continue
             state["seen"][dkey] = now
             alert = build(hit)
-            alert["shuffle"] = to_shuffle(alert)
-            alert["jira"] = to_jira(alert)
-            ist, ires = idx("POST", f"/{OUT_INDEX}/_doc", alert)
+            forward = alert["level"] in levels
+            alert["shuffle"] = to_shuffle(alert) if forward else None
+            alert["jira"] = to_jira(alert) if forward else None
+            alert["notify"] = notifier(alert)
+            ist = idx("POST", f"/{OUT_INDEX}/_doc", alert)[0] if forward else None
             log(f"{alert['level']:8} {alert['rule']} | agent={alert['agent']} ip={alert['source_ip']} "
                 f"ti={list(alert['threat_intel'])} llm={'yes' if alert['llm_summary'] else 'no'} "
-                f"shuffle={alert['shuffle']} jira={alert['jira']} index={ist}")
+                f"shuffle={alert['shuffle']} jira={alert['jira']} notify={alert['notify']} index={ist}")
+        notifier.flush()
         save_state(state)
         time.sleep(POLL)
 

@@ -291,6 +291,8 @@ not opened up), then delete the agent in the dashboard (Agents) and drop its IP 
 allows 4 requests/minute, 500/day and no commercial use. For an LLM, prefer a locally hosted model, since alert
 content (IPs, users, paths) is sent to it.
 
+**Critical alerts via Telegram/email (optional)**: set `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` and/or `SMTP_*` + `EMAIL_TO` in `.env.prod`, run with `--profile enrich`, then `docker exec soc-enricher python3 /app/enricher.py --test-notify`. Only critical findings by default, at most 20 messages per hour (see [README section 7](../README.md#7-integrations-virustotal-otx-llm-telegramemail-shuffle--jira)).
+
 ## 11. Scaling to many servers
 
 - **Up to roughly 100 servers**: one bigger manager host (table in section 3) is enough. Raise `INDEXER_HEAP_SIZE` (about half of RAM, never above 31g) and watch disk space.
