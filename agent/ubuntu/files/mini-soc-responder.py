@@ -482,6 +482,7 @@ def daemon():
     print(f"[responder] chế độ {C['MODE']}, hành động {sorted(C['ACTIONS'])}, TTL chặn {C['BLOCK_TTL']}s "
           f"khoá {C['LOCK_TTL']}s cô lập {C['ISOLATE_TTL']}s, tối đa {C['MAX_ACTIONS_PER_HOUR']}/giờ", flush=True)
     while True:
+        st = load_state()  # đọc lại: --revert-all / --test chạy ở tiến trình khác có thể đã đổi trạng thái
         for src, tl in tails.items():
             for line in tl.lines():
                 if not line:
