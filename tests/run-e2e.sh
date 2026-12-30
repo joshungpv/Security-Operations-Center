@@ -106,7 +106,10 @@ RSTART=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 resp() { $COMPOSE exec -T debian13 bash -c "$1"; }
 restart_responder() {  # $1 = chế độ, còn lại: biến MINISOC_* thêm
   local mode="$1"; shift
-  resp "pkill -f /usr/local/sbin/mini-soc-responder; sleep 1; env MINISOC_MODE=$mode $* nohup python3 /usr/local/sbin/mini-soc-responder >> /var/log/mini-soc/responder.log 2>&1 &"
+  # -x: chỉ khớp đúng tiến trình daemon, không khớp chính lệnh bash -c này
+  resp "pkill -x -f 'python3 /usr/local/sbin/mini-soc-responder'; sleep 1; env MINISOC_MODE=$mode $* setsid nohup python3 /usr/local/sbin/mini-soc-responder >> /var/log/mini-soc/responder.log 2>&1 < /dev/null &"
+  sleep 2
+  resp "pgrep -x -f 'python3 /usr/local/sbin/mini-soc-responder' >/dev/null" || echo "WARN responder không khởi động lại được"
 }
 rcheck() { if eval "$2"; then printf '%-6s %6s   %s\n' "PASS" "-" "$1"; else printf '%-6s %6s   %s\n' "FAIL" "-" "$1"; fail=1; fi; }
 resp "python3 /usr/local/sbin/mini-soc-responder --revert-all >/dev/null 2>&1; rm -f /var/lib/mini-soc/response-state.json"
@@ -117,13 +120,13 @@ $COMPOSE exec -T attacker bash /opt/attacks/06-reverse-shell.sh >> tests/last-at
 rcheck "reverse shell -> chặn IP attacker $ATK_IP" "resp 'iptables -S MINISOC-RESP' 2>/dev/null | grep -q -- '-s $ATK_IP/32'"
 rcheck "attacker không còn tới được web của debian13" "! $COMPOSE exec -T attacker curl -s -m 4 -o /dev/null http://debian13/"
 rcheck "reverse shell -> khoá phiên user victim (tài khoản hết hạn)" "resp 'chage -l victim' | grep -q 'Account expires.*1970'"
-resp "python3 /usr/local/sbin/mini-soc-responder --test block_ip $MGR_IP" >/dev/null 2>&1
+resp "MINISOC_MODE=enforce python3 /usr/local/sbin/mini-soc-responder --test block_ip $MGR_IP" >/dev/null 2>&1
 rcheck "loại trừ: không chặn IP manager $MGR_IP" "resp 'tail -n 20 /var/log/mini-soc/response.json' | grep -q '\"target\": \"$MGR_IP\", \"result\": \"skipped\"'"
 echo "   ... chờ TTL 45s để responder tự hoàn tác"
 sleep 50
 rcheck "tự hoàn tác: attacker tới lại được web" "$COMPOSE exec -T attacker curl -s -m 4 -o /dev/null http://debian13/"
 rcheck "tự hoàn tác: tài khoản victim mở lại" "resp 'chage -l victim' | grep -q 'Account expires.*never'"
-resp "python3 /usr/local/sbin/mini-soc-responder --test isolate debian13 --ttl 25" >/dev/null 2>&1
+resp "MINISOC_MODE=enforce python3 /usr/local/sbin/mini-soc-responder --test isolate debian13 --ttl 25" >/dev/null 2>&1
 rcheck "cô lập: attacker bị cắt khỏi debian13" "! $COMPOSE exec -T attacker curl -s -m 4 -o /dev/null http://debian13/"
 rcheck "cô lập: agent vẫn tới được manager (loại trừ)" "resp 'timeout 3 bash -c \"exec 3<>/dev/tcp/wazuh.manager/1514\"' 2>/dev/null"
 sleep 30

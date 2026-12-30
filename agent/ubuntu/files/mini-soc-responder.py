@@ -161,7 +161,9 @@ def manager_ips():
     return ips
 
 
-def excluded_networks():
+def excluded_networks(include_local=True):
+    """Mạng/IP không bao giờ bị chặn. include_local=False khi cô lập: nếu cho phép "-d <IP của chính máy>"
+    thì mọi gói đi vào máy đều lọt, cô lập vô tác dụng."""
     nets = []
     raw = [x for x in C["EXCLUDE_IPS"].replace(" ", ",").split(",") if x]
     try:
@@ -170,7 +172,9 @@ def excluded_networks():
         pass
     # KHÔNG tự loại trừ mọi phiên SSH đang mở: kẻ tấn công cũng vào bằng SSH. IP quản trị nằm trong
     # ADMIN_IPS_FILE (install-agent.sh tự thêm IP phiên SSH lúc cài) hoặc EXCLUDE_IPS.
-    raw += list(local_ips() | manager_ips())
+    raw += list(manager_ips())
+    if include_local:
+        raw += list(local_ips())
     for r in raw:
         try:
             nets.append(ipaddress.ip_network(r, strict=False))
@@ -261,7 +265,7 @@ def do_isolate(_target, undo=False):
     sh(t, "-w", "-N", "MINISOC-ISOLATE")
     sh(t, "-w", "-F", "MINISOC-ISOLATE")
     rules = [["-i", "lo", "-j", "RETURN"], ["-o", "lo", "-j", "RETURN"]]
-    for n in excluded_networks():
+    for n in excluded_networks(include_local=False):
         if n.version == 4:
             rules += [["-s", str(n), "-j", "RETURN"], ["-d", str(n), "-j", "RETURN"]]
     rules += [["-m", "conntrack", "--ctstate", "INVALID", "-j", "DROP"], ["-j", "DROP"]]

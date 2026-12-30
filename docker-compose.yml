@@ -184,7 +184,9 @@ services:
     container_name: debian13
     restart: unless-stopped
     logging: *logging
-    cap_add: [NET_ADMIN, NET_RAW]
+    # SYS_PTRACE: revshell-watch / responder cần đọc /proc/<pid>/fd của tiến trình user khác
+    # (thiếu quyền này, reverse shell chạy dưới user victim không bị thấy).
+    cap_add: [NET_ADMIN, NET_RAW, SYS_PTRACE]
     depends_on:
       enroll: { condition: service_completed_successfully }
       content-init: { condition: service_completed_successfully }
